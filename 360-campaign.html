@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patagonia 360° Campaign | Joseph Jones</title>
+  <link rel="icon" type="image/svg+xml" href="static/icons/Flaming Favicon.svg">
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="mini-wheats.html">Mini Wheats</a>
+    <a href="print-campaign.html">Print Campaign</a>
+    <a href="360-campaign.html" class="active" aria-current="page">360 Campaign</a>
+    <a href="hinge-video.html">Hinge Video</a>
+    <a href="breadth-of-work.html">Breadth of Work</a>
+    <a href="hot-hands.html">Hot Hands</a>
+    <a href="passion-project.html">Passion Project</a>
+  </nav>
+
+  <div id="hydrant">
+    <img src="static/icons/hydrant.png" alt="Toggle fire cursor">
+  </div>
+
+  <main>
+    <section id="360-campaign">
+      <h2 class="section-title">Patagonia 360° Campaign</h2>
+
+      <div class="campaign-hero">
+        <img src="static/images/Patagonia360/EscAdd.jpeg" alt="360 Campaign Hero">
+      </div>
+      <div class="img-credits">
+        <p>Copywriter: Joseph Jones · Art Directors: Kate Anderson and Jane Smith · Content Creator: Brayden Merrill</p>
+      </div>
+
+      <div class="campaign-hero">
+        <img src="static/images/Patagonia360/GameTrail.png" alt="Game Trail Campaign Hero">
+      </div>
+      <div class="img-credits">
+        <p>Concept & Copywriting: Joseph Jones</p>
+      </div>
+
+      <div class="campaign-carousel">
+        <button class="campaign-arrow prev" aria-label="Previous slide">&#10094;</button>
+
+        <div class="carousel-viewport">
+          <div class="carousel-track">
+            <img src="static/images/Patagonia360/poster1.png" alt="Patagonia poster 1">
+            <img src="static/images/Patagonia360/poster2.png" alt="Patagonia poster 2">
+            <img src="static/images/Patagonia360/poster3.png" alt="Patagonia poster 3">
+          </div>
+        </div>
+
+        <button class="campaign-arrow next" aria-label="Next slide">&#10095;</button>
+      </div>
+      <div class="img-credits">
+        <p>Copywriter: Joseph Jones · Art Directors: Kate Anderson and Jane Smith · Content Creator: Brayden Merrill</p>
+      </div>
+
+      <div class="phone-section">
+        <div class="phone-carousel-wrapper">
+          <button class="phone-arrow prev" aria-label="Previous mobile mockup">&#10094;</button>
+
+          <div class="phone">
+            <div class="phone-notch"></div>
+            <div class="phone-screen">
+              <div class="phone-carousel-track">
+                <img src="static/images/Patagonia360/mobile1.png" alt="Patagonia mobile ad 1">
+                <img src="static/images/Patagonia360/mobile2.png" alt="Patagonia mobile ad 2">
+                <img src="static/images/Patagonia360/mobile3.png" alt="Patagonia mobile ad 3">
+              </div>
+            </div>
+          </div>
+
+          <button class="phone-arrow next" aria-label="Next mobile mockup">&#10095;</button>
+        </div>
+      </div>
+      <div class="img-credits" style="margin-bottom:5rem">
+        <p>Copywriter: Joseph Jones · Art Directors: Kate Anderson and Jane Smith · Content Creator: Brayden Merrill</p>
+      </div>
+
+      <div class="ads">
+        <div class="ad-card">
+          <h4>Radio and TV Spots</h4>
+          <div class="image-group"
+            onclick="openImage(
+              ['static/images/Patagonia360/radio.png',
+              'static/images/Patagonia360/tv.png'],
+              0,
+              ['Copywriter: Joseph Jones · Art Directors: Kate Anderson and Jane Smith · Content Creator: Brayden Merrill',
+              'Copywriter: Joseph Jones · Art Directors: Kate Anderson and Jane Smith · Content Creator: Brayden Merrill'])">
+            <img src="static/images/Patagonia360/radio.png" alt="Patagonia radio spot script" class="image-preview">
+            <img src="static/images/Patagonia360/tv.png" alt="Patagonia TV spot storyboard" class="image-preview">
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="contact">
+    <div class="footer-contact">
+      <h3>Get in Touch</h3>
+      <p>Email: <a href="mailto:josephjones2602@gmail.com" class="email-link">josephjones2602@gmail.com</a></p>
+      <p>
+        <a href="https://www.linkedin.com/in/joseph-jones2602/" target="_blank" rel="noopener noreferrer" class="linkedin-btn">
+          LinkedIn
+        </a>
+      </p>
+    </div>
+    <p class="footer-copy">© 2025 Joseph Jones · Advertising Copywriter</p>
+  </footer>
+
+  <div class="image-modal" id="imageModal" onclick="closeImage()">
+    <span class="image-close" aria-label="Close modal">×</span>
+    <span class="image-prev" onclick="prevImage(event)" aria-label="Previous image">&#10094;</span>
+    <span class="image-next" onclick="nextImage(event)" aria-label="Next image">&#10095;</span>
+
+    <figure class="image-modal-figure" onclick="event.stopPropagation()">
+      <img id="modalImage" alt="Expanded portfolio image">
+      <figcaption id="imageCaption" class="image-caption"></figcaption>
+    </figure>
+  </div>
+
+  <canvas id="fireCursorCanvas" aria-hidden="true"></canvas>
+
+  <script src="script.js"></script>
+</body>
+
+</html>

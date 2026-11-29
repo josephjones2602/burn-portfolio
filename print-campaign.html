@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brand Campaigns | Joseph Jones</title>
+  <link rel="icon" type="image/svg+xml" href="static/icons/Flaming Favicon.svg">
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="mini-wheats.html">Mini Wheats</a>
+    <a href="print-campaign.html" class="active" aria-current="page">Print Campaign</a>
+    <a href="360-campaign.html">360 Campaign</a>
+    <a href="hinge-video.html">Hinge Video</a>
+    <a href="breadth-of-work.html">Breadth of Work</a>
+    <a href="hot-hands.html">Hot Hands</a>
+    <a href="passion-project.html">Passion Project</a>
+  </nav>
+
+  <div id="hydrant">
+    <img src="static/icons/hydrant.png" alt="Toggle fire cursor">
+  </div>
+
+  <main>
+    <section id="print-campaign">
+      <h2 class="section-title">Brand Campaigns</h2>
+
+      <div class="brand">
+        <h3>Old Bay Seasoning</h3>
+        <div class="ads">
+          <div class="ad-card">
+            <h4>Print Campaign</h4>
+
+            <div class="image-group" onclick="openImage(
+              ['static/images/OldBay/OldBayJanice.png',
+              'static/images/OldBay/OldBayJimmy.png',
+              'static/images/OldBay/OldBayMace.png'],
+              0,
+              ['Concept & Copywriting: Joseph Jones · Images generated with AI',
+                'Concept & Copywriting: Joseph Jones · Images generated with AI',
+                'Concept & Copywriting: Joseph Jones · Images generated with AI']
+            )">
+              <img src="static/images/OldBay/OldBayJanice.png" alt="Old Bay Janice print ad" class="image-preview">
+              <img src="static/images/OldBay/OldBayJimmy.png" alt="Old Bay Jimmy print ad" class="image-preview">
+              <img src="static/images/OldBay/OldBayMace.png" alt="Old Bay Mace print ad" class="image-preview">
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="contact">
+    <div class="footer-contact">
+      <h3>Get in Touch</h3>
+      <p>Email: <a href="mailto:josephjones2602@gmail.com" class="email-link">josephjones2602@gmail.com</a></p>
+      <p>
+        <a href="https://www.linkedin.com/in/joseph-jones2602/" target="_blank" rel="noopener noreferrer" class="linkedin-btn">
+          LinkedIn
+        </a>
+      </p>
+    </div>
+    <p class="footer-copy">© 2025 Joseph Jones · Advertising Copywriter</p>
+  </footer>
+
+  <div class="image-modal" id="imageModal" onclick="closeImage()">
+    <span class="image-close" aria-label="Close modal">×</span>
+    <span class="image-prev" onclick="prevImage(event)" aria-label="Previous image">&#10094;</span>
+    <span class="image-next" onclick="nextImage(event)" aria-label="Next image">&#10095;</span>
+
+    <figure class="image-modal-figure" onclick="event.stopPropagation()">
+      <img id="modalImage" alt="Expanded portfolio image">
+      <figcaption id="imageCaption" class="image-caption"></figcaption>
+    </figure>
+  </div>
+
+  <canvas id="fireCursorCanvas" aria-hidden="true"></canvas>
+
+  <script src="script.js"></script>
+</body>
+
+</html>

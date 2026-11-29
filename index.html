@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copywriter Portfolio | Joseph Jones</title>
+  <link rel="icon" type="image/svg+xml" href="static/icons/Flaming Favicon.svg">
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <nav>
+    <a href="index.html" class="active" aria-current="page">Home</a>
+    <a href="mini-wheats.html">Mini Wheats</a>
+    <a href="print-campaign.html">Print Campaign</a>
+    <a href="360-campaign.html">360 Campaign</a>
+    <a href="hinge-video.html">Hinge Video</a>
+    <a href="breadth-of-work.html">Breadth of Work</a>
+    <a href="hot-hands.html">Hot Hands</a>
+    <a href="passion-project.html">Passion Project</a>
+  </nav>
+
+  <div id="hydrant">
+    <img src="static/icons/hydrant.png" alt="Toggle fire cursor">
+  </div>
+
+  <main>
+    <header class="hero" id="hero">
+      <div class="hero-content">
+        <div class="hero-identity">
+          <div class="profile-wrapper" id="profilePicContainer">
+            <img src="static/images/Joseph Jones Skeleton Portrait.jpeg" alt="Joseph Jones Skeleton Portrait" id="skeleton-img" class="profile-pic">
+            <canvas id="burnCanvas" class="profile-pic"></canvas>
+            <img src="static/images/Joseph Jones Portrait.jpg" alt="Joseph Jones Portrait" id="joseph-img" class="profile-pic" style="display:none;">
+          </div>
+          <h1 class="hero-name">Joseph Jones</h1>
+        </div>
+        <div class="bio-text">
+          <p>
+            I set people on fire. And those screams, delighted screams, set me on fire, too.
+            <br><br>I’m from Eagle Mountain, Utah. In my free time I sing, dance, and act. <br><br>
+            Shoot me! A message, I mean.
+          </p>
+          <a href="#contact" class="resume-btn">Contact Me</a>
+        </div>
+      </div>
+    </header>
+  </main>
+
+  <footer class="site-footer" id="contact">
+    <div class="footer-contact">
+      <h3>Get in Touch</h3>
+      <p>Email: <a href="mailto:josephjones2602@gmail.com" class="email-link">josephjones2602@gmail.com</a></p>
+      <p>
+        <a href="https://www.linkedin.com/in/joseph-jones2602/" target="_blank" rel="noopener noreferrer" class="linkedin-btn">
+          LinkedIn
+        </a>
+      </p>
+    </div>
+    <p class="footer-copy">© 2025 Joseph Jones · Advertising Copywriter</p>
+  </footer>
+
+  <canvas id="fireCursorCanvas" aria-hidden="true"></canvas>
+
+  <script src="script.js"></script>
+</body>
+
+</html>

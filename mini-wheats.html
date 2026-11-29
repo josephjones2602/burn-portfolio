@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frosted Mini Wheats | Joseph Jones</title>
+  <link rel="icon" type="image/svg+xml" href="static/icons/Flaming Favicon.svg">
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="mini-wheats.html" class="active" aria-current="page">Mini Wheats</a>
+    <a href="print-campaign.html">Print Campaign</a>
+    <a href="360-campaign.html">360 Campaign</a>
+    <a href="hinge-video.html">Hinge Video</a>
+    <a href="breadth-of-work.html">Breadth of Work</a>
+    <a href="hot-hands.html">Hot Hands</a>
+    <a href="passion-project.html">Passion Project</a>
+  </nav>
+
+  <div id="hydrant">
+    <img src="static/icons/hydrant.png" alt="Toggle fire cursor">
+  </div>
+
+  <main>
+    <section id="frosted-mini-wheats">
+      <h2 class="section-title">Frosted Mini Wheats</h2>
+
+      <div class="brand">
+        <h3>Mini Wheats Ipsum Generator</h3>
+        <div class="ads" style="flex-direction: column; align-items: center;">
+
+          <div class="ad-card">
+            <p class="ipsum-intro">
+              Oops, that mockup looks a little empty. Fill it with some Mini-Wheats before the Boss gets back!
+            </p>
+
+            <div class="ipsum-controls">
+              <label for="ipsum-paragraphs">Paragraphs:</label>
+              <input type="number" id="ipsum-paragraphs" min="1" max="10" value="3">
+              <button type="button" onclick="generateMiniWheatsIpsum()" class="resume-btn" style="margin-top: 0; padding: 0.5rem 1.2rem;">Generate</button>
+            </div>
+
+            <div id="ipsum-output"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="ads">
+        <div class="ad-card">
+          <h4>Radio Spot</h4>
+
+          <div class="audio-player">
+            <audio controls>
+              <source src="static/images/MiniWheats/MiniWheatRadio.mp3" type="audio/mpeg">
+              Your browser does not support the audio element.
+            </audio>
+
+            <p class="credits">
+              Copywriter: Joseph Jones · Copywriter: Sarah Seaman
+            </p>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="campaign-hero" style="margin-top:2em">
+        <img src="static/images/MiniWheats/Mini-Wheat Position Filled.png" alt="MiniWheat in Chair">
+      </div>
+
+      <div class="img-credits">
+        <p>Copywriter: Joseph Jones</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="contact">
+    <div class="footer-contact">
+      <h3>Get in Touch</h3>
+      <p>Email: <a href="mailto:josephjones2602@gmail.com" class="email-link">josephjones2602@gmail.com</a></p>
+      <p>
+        <a href="https://www.linkedin.com/in/joseph-jones2602/" target="_blank" rel="noopener noreferrer" class="linkedin-btn">
+          LinkedIn
+        </a>
+      </p>
+    </div>
+    <p class="footer-copy">© 2025 Joseph Jones · Advertising Copywriter</p>
+  </footer>
+
+  <canvas id="fireCursorCanvas" aria-hidden="true"></canvas>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
