@@ -276,25 +276,43 @@ document.addEventListener('DOMContentLoaded', () => {
     generateMiniWheatsIpsum();
     const floaterCount = 10;
     for (let i = 0; i < floaterCount; i++) {
+      // Wrapper floats (animation + position live here) so the wheat and its
+      // burn canvas move together; the img itself just sits inside it.
+      const wrap = document.createElement('span');
+      wrap.className = 'mini-wheat-floater-wrap';
+      wrap.setAttribute('aria-hidden', 'true');
+
+      if (Math.random() > 0.5) {
+        wrap.style.left = Math.floor(Math.random() * 15) + '%';
+      } else {
+        wrap.style.right = Math.floor(Math.random() * 15) + '%';
+      }
+
+      wrap.style.top = Math.floor(Math.random() * 85) + '%';
+      wrap.style.animationDuration = (10 + Math.random() * 10) + 's';
+      wrap.style.animationDelay = '-' + (Math.random() * 10) + 's';
+
       const img = document.createElement('img');
       img.src = 'static/images/MiniWheats/MiniWheat.png';
       img.alt = '';
-      img.setAttribute('aria-hidden', 'true');
       img.className = 'mini-wheat-floater';
       img.style.width = '200px';
       img.style.height = 'auto';
 
-      if (Math.random() > 0.5) {
-        img.style.left = Math.floor(Math.random() * 15) + '%';
-      } else {
-        img.style.right = Math.floor(Math.random() * 15) + '%';
-      }
+      wrap.appendChild(img);
+      miniWheatsBrand.appendChild(wrap);
 
-      img.style.top = Math.floor(Math.random() * 85) + '%';
-      img.style.animationDuration = (10 + Math.random() * 10) + 's';
-      img.style.animationDelay = '-' + (Math.random() * 10) + 's';
-
-      miniWheatsBrand.appendChild(img);
+      // Each floating wheat burns away to a scorched wheat on hover/tap.
+      const addFloaterBurn = () => {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'burn-canvas';
+        canvas.setAttribute('aria-hidden', 'true');
+        wrap.appendChild(canvas);
+        img.classList.add('burn-under-scorched');
+        attachBurnEffect({ canvas, source: img, container: wrap });
+      };
+      if (img.complete) addFloaterBurn();
+      else img.addEventListener('load', addFloaterBurn);
     }
   }
 
@@ -302,24 +320,6 @@ document.addEventListener('DOMContentLoaded', () => {
   (function initFireCursor() {
     const canvas = document.getElementById('fireCursorCanvas');
     if (!canvas) {
-      // Idle pause: a full-screen canvas running at 60fps while nobody moves
-    // the mouse is pure battery/CPU burn. Stop after 2.5s idle, resume on move.
-    let idleTimer = null;
-    function armIdleTimer() {
-      clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => { running = false; cancelAnimationFrame(rafId); }, 2500);
-    }
-    function wakeFromIdle() {
-      if (!window.isFireCursorActive) return;
-      if (!running) {
-        running = true;
-        lastFrame = performance.now();
-        cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(loop);
-      }
-      armIdleTimer();
-    }
-
     window.isFireCursorActive = false;
       window.startFireCursor = () => {};
       window.stopFireCursor = () => {};
@@ -361,7 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const prefersReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const isTouch = window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches;
 
     let vw = 0, vh = 0;
     let running = false;
@@ -485,6 +485,24 @@ document.addEventListener('DOMContentLoaded', () => {
       ctx.fill();
     }
 
+    // Idle pause: a full-screen canvas running at 60fps while nobody moves
+    // the mouse is pure battery/CPU burn. Stop after 2.5s idle, resume on move.
+    let idleTimer = null;
+    function armIdleTimer() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => { running = false; cancelAnimationFrame(rafId); }, 2500);
+    }
+    function wakeFromIdle() {
+      if (!window.isFireCursorActive) return;
+      if (!running) {
+        running = true;
+        lastFrame = performance.now();
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(loop);
+      }
+      armIdleTimer();
+    }
+
     window.isFireCursorActive = false;
 
     window.startFireCursor = function () {
@@ -580,12 +598,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 9. Portrait Canvas Burn Effect (Home page only)
-  (function initPortraitBurn() {
-    const canvas = document.getElementById('burnCanvas');
-    const container = document.getElementById('profilePicContainer');
-    const img = document.getElementById('joseph-img');
-    if (!canvas || !img || !container) return;
+  // 9. Burn effect — one shared engine, used by the portrait, the campaign
+  //    thumbnails, campaign images, the passion-project book and the floating
+  //    Mini Wheats. A canvas draws the image on top; hovering (or tapping)
+  //    burns jagged ember holes in it, revealing whatever is underneath —
+  //    the skeleton portrait, a scorched copy of the same image, or the
+  //    book's pages. Fully burned, it rests, then the image returns after 3s.
+  //    Deliberately NOT gated on the fire cursor: the burn is the signature
+  //    interaction and must work on any desktop with a mouse, even on a
+  //    touchscreen laptop or after the hydrant puts the cursor fire out.
+  function attachBurnEffect(opts) {
+    const canvas = opts.canvas;
+    const container = opts.container || canvas.parentElement;
+    if (!canvas || !container) return null;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
 
     const ctx = canvas.getContext('2d');
     let animationId = null;
@@ -594,45 +620,56 @@ document.addEventListener('DOMContentLoaded', () => {
     let resetTimeoutId = null;
     let lastMouseX = null;
     let lastMouseY = null;
+    let sourceImg = null;
 
-    function resizeCanvas() {
-      const resolutionScale = 3;
-      if (img.naturalWidth) {
-        canvas.width = Math.floor(img.naturalWidth / resolutionScale);
-        canvas.height = Math.floor(img.naturalHeight / resolutionScale);
-      } else {
-        canvas.width = Math.floor(1667 / resolutionScale);
-        canvas.height = Math.floor(2500 / resolutionScale);
-      }
-      if (burns.length === 0) drawPristine();
-      else drawBurn();
+    // Source: an <img> element, or a URL string (book cover).
+    if (typeof opts.source === 'string') {
+      sourceImg = new Image();
+      sourceImg.src = opts.source;
+    } else {
+      sourceImg = opts.source;
+    }
+    if (!sourceImg) return null;
+
+    function sourceReady() {
+      return sourceImg.complete && sourceImg.naturalWidth > 0;
     }
 
-    if (img.complete) resizeCanvas();
-    else img.onload = resizeCanvas;
-
-    window.addEventListener('resize', resizeCanvas);
-
-    function drawPristine() {
+    function paintSource() {
       ctx.globalCompositeOperation = 'source-over';
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      if (!sourceReady()) return;
+      const cw = canvas.width, ch = canvas.height;
+      // Cover by default; 'contain' for images shown letterboxed (carousel posters).
+      const scale = opts.fit === 'contain'
+        ? Math.min(cw / sourceImg.naturalWidth, ch / sourceImg.naturalHeight)
+        : Math.max(cw / sourceImg.naturalWidth, ch / sourceImg.naturalHeight);
+      const dw = sourceImg.naturalWidth * scale;
+      const dh = sourceImg.naturalHeight * scale;
+      ctx.drawImage(sourceImg, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+      if (opts.tint) {
+        const g = ctx.createLinearGradient(0, 0, 0, ch);
+        g.addColorStop(0, opts.tint[0]);
+        g.addColorStop(1, opts.tint[1]);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, cw, ch);
       }
     }
 
-    function buildJaggedPath(ctx, b, radiusOffset) {
-      ctx.beginPath();
+    function drawPristine() { paintSource(); }
+
+    function buildJaggedPath(c, b, radiusOffset) {
+      c.beginPath();
       const pts = [];
       for (let i = 0; i < 16; i++) {
         const angle = i * (Math.PI * 2) / 16;
         const r = (b.radius * b.speeds[i]) + radiusOffset;
         pts.push({ x: b.x + Math.cos(angle) * r, y: b.y + Math.sin(angle) * r });
       }
-      ctx.moveTo((pts[0].x + pts[15].x) / 2, (pts[0].y + pts[15].y) / 2);
+      c.moveTo((pts[0].x + pts[15].x) / 2, (pts[0].y + pts[15].y) / 2);
       for (let i = 0; i < 16; i++) {
         const nextI = (i + 1) % 16;
-        ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[nextI].x) / 2, (pts[i].y + pts[nextI].y) / 2);
+        c.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[nextI].x) / 2, (pts[i].y + pts[nextI].y) / 2);
       }
     }
 
@@ -640,12 +677,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const maxRad = Math.max(canvas.width, canvas.height) * 2.5;
       const isFullyBurned = burns.length > 0 && burns.every(b => b.radius >= maxRad);
 
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (!isFullyBurned && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      }
+      paintSource();
 
       if (burns.length === 0) return;
 
@@ -732,7 +764,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const maxRad = Math.max(canvas.width, canvas.height) * 2.5;
-      const domToCanvasScale = canvas.width / container.clientWidth;
+      const rect = canvas.getBoundingClientRect();
+      const domToCanvasScale = rect.width > 0 ? canvas.width / rect.width : 1;
       const pixelsPerMs = (96 * domToCanvasScale) / 3000;
       const now = performance.now();
 
@@ -753,48 +786,152 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function spawnBurn(mx, my) {
+      if (mx < 0 || my < 0 || mx > canvas.width || my > canvas.height) return;
       const speeds = Array.from({ length: 16 }, () => 0.7 + Math.random() * 0.6);
       burns.push({ x: mx, y: my, radius: 0, startTime: performance.now(), speeds });
       if (!animationId) animationId = requestAnimationFrame(animate);
     }
 
-    canvas.addEventListener('mouseenter', (e) => {
-      if (!window.isFireCursorActive) return;
+    function pointFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
+      return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      if (burns.length === 0) drawPristine();
+      else drawBurn();
+    }
+
+    if (sourceReady()) resizeCanvas();
+    else sourceImg.addEventListener('load', resizeCanvas);
+
+    window.addEventListener('resize', resizeCanvas);
+
+    container.addEventListener('mouseenter', (e) => {
       if (animationId) {
         cancelAnimationFrame(animationId);
         animationId = null;
       }
       isHovering = true;
 
-      const rect = canvas.getBoundingClientRect();
-      lastMouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
-      lastMouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const p = pointFromEvent(e);
+      if (!p) return;
+      lastMouseX = p.x;
+      lastMouseY = p.y;
 
       spawnBurn(lastMouseX, lastMouseY);
 
-      const pixelsPerMs = (96 * (canvas.width / container.clientWidth)) / 3000;
+      const rect = canvas.getBoundingClientRect();
+      const pixelsPerMs = (96 * (canvas.width / Math.max(1, rect.width))) / 3000;
       const now = performance.now();
       burns.forEach(b => {
         b.startTime = now - (b.radius / pixelsPerMs);
       });
     });
 
-    canvas.addEventListener('mousemove', (e) => {
-      if (!window.isFireCursorActive || !isHovering) return;
+    container.addEventListener('mousemove', (e) => {
+      if (!isHovering) return;
 
-      const rect = canvas.getBoundingClientRect();
-      lastMouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
-      lastMouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const p = pointFromEvent(e);
+      if (!p) return;
+      lastMouseX = p.x;
+      lastMouseY = p.y;
 
       if (Math.random() > 0.8) {
         spawnBurn(lastMouseX, lastMouseY);
       }
     });
 
-    canvas.addEventListener('mouseleave', () => {
+    container.addEventListener('mouseleave', () => {
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
+    });
+
+    // Tap: touch users get a burn where they tap, instead of a hover.
+    container.addEventListener('click', (e) => {
+      const p = pointFromEvent(e);
+      if (!p) return;
+      lastMouseX = p.x;
+      lastMouseY = p.y;
+      spawnBurn(p.x, p.y);
+    });
+
+    return { canvas, resizeCanvas };
+  }
+
+  // 9a. Portrait (home page): burns away to reveal the skeleton underneath.
+  (function initPortraitBurn() {
+    const canvas = document.getElementById('burnCanvas');
+    const container = document.getElementById('profilePicContainer');
+    const img = document.getElementById('joseph-img');
+    if (!canvas || !img || !container) return;
+    attachBurnEffect({ canvas, source: img, container });
+  })();
+
+  // 9b. Any <img class="burnable">: burns away to reveal a scorched copy of
+  //     itself underneath (the img gets the scorched filter; the canvas draws
+  //     the normal image on top). Canvas is laid over the img's own box, so
+  //     clicks still reach the link / image viewer underneath.
+  (function initBurnableImages() {
+    document.querySelectorAll('img.burnable').forEach(img => {
+      if (img.dataset.burnInit) return;
+      img.dataset.burnInit = '1';
+      img.classList.add('burn-under-scorched');
+      const parent = img.parentElement;
+      if (!parent) return;
+      if (getComputedStyle(parent).position === 'static') {
+        parent.style.position = 'relative';
+      }
+      const canvas = document.createElement('canvas');
+      canvas.className = 'burn-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      parent.appendChild(canvas);
+      const layout = () => {
+        canvas.style.left = img.offsetLeft + 'px';
+        canvas.style.top = img.offsetTop + 'px';
+        canvas.style.width = img.offsetWidth + 'px';
+        canvas.style.height = img.offsetHeight + 'px';
+      };
+      layout();
+      img.addEventListener('load', layout);
+      window.addEventListener('resize', layout);
+      attachBurnEffect({
+        canvas,
+        source: img,
+        container: parent,
+        fit: img.closest('.carousel-track') ? 'contain' : 'cover'
+      });
+    });
+  })();
+
+  // 9c. Passion-project book: burns the cover away to reveal the pages.
+  (function initBookBurn() {
+    const cover = document.querySelector('.book-cover');
+    const book = document.querySelector('.book');
+    if (!cover || !book) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'burn-canvas book-burn-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    cover.appendChild(canvas);
+    attachBurnEffect({
+      canvas,
+      source: 'static/images/ForeignExchangeInHellCover.png',
+      container: book,
+      tint: ['rgba(143,106,58,0.25)', 'rgba(92,67,34,0.35)']
     });
   })();
 });

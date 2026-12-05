@@ -194,7 +194,25 @@ nav a.active {
 
 #burnCanvas {
   z-index: 3;
-  pointer-events: auto;
+  pointer-events: none;
+}
+
+/* Burn effect canvases (portrait, thumbnails, campaign images, book, floaters).
+   They sit on top of the image and draw it; holes burned in them reveal the
+   layer underneath. Pointer-events none so clicks still reach links/viewers. */
+.burn-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  transition: transform 0.6s cubic-bezier(.22, .8, .3, 1);
+}
+
+/* What a burn reveals on ordinary images: the same image, scorched. */
+.burn-under-scorched {
+  filter: grayscale(0.85) brightness(0.35) sepia(0.35) contrast(1.05);
 }
 
 .profile-wrapper:hover .profile-pic {
@@ -337,7 +355,8 @@ nav a.active {
   transition: transform 0.4s ease, box-shadow 0.4s ease;
 }
 
-.image-group:hover .image-preview {
+.image-group:hover .image-preview,
+.image-group:hover .burn-canvas {
   transform: scale(1.1);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
@@ -419,12 +438,16 @@ nav a.active {
   }
 }
 
-.mini-wheat-floater {
+.mini-wheat-floater-wrap {
   position: absolute;
-  pointer-events: none;
   z-index: 0;
-  opacity: 0.85;
   animation: floatRandomMotion 12s infinite ease-in-out;
+}
+
+.mini-wheat-floater {
+  display: block;
+  pointer-events: none;
+  opacity: 0.85;
 }
 
 /* ================== SHARED CONTACT FOOTER ================== */
@@ -657,9 +680,15 @@ footer.site-footer {
   background: linear-gradient(to right, rgba(0, 0, 0, 0.15), transparent 20%);
 }
 
+.book-cover .burn-canvas {
+  border-radius: 6px 10px 10px 6px;
+  z-index: 1;
+}
+
 .book-title {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1163,6 +1192,7 @@ iframe {
 
 .campaign-thumb {
   display: block;
+  position: relative;
   overflow: hidden;
   aspect-ratio: 8 / 5;
   background: var(--bg-dark);
@@ -1176,7 +1206,8 @@ iframe {
   transition: transform 0.6s cubic-bezier(.22, .8, .3, 1);
 }
 
-.campaign-card:hover .campaign-thumb img {
+.campaign-card:hover .campaign-thumb img,
+.campaign-card:hover .campaign-thumb .burn-canvas {
   transform: scale(1.06);
 }
 
@@ -1287,6 +1318,8 @@ iframe {
   }
   .reveal { opacity: 1; transform: none; }
   .mini-wheat-floater { display: none; }
+  .burn-canvas { display: none; }
+  .burn-under-scorched { filter: none; }
   #fireCursorCanvas { display: none !important; }
 }
 
@@ -1308,9 +1341,6 @@ iframe {
     filter: none;
   }
 
-  .profile-wrapper:active #burnCanvas {
-    opacity: 0;
-  }
 
   nav {
     justify-content: flex-start;
