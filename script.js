@@ -622,7 +622,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // Last known pointer position on the page (client coords), updated on
   // every pointer move/down. See pointerOver() in attachBurnEffect.
   let lastPointer = null;
-  const trackPointer = (e) => { lastPointer = { x: e.clientX, y: e.clientY }; };
+  let lastPointerMoveTime = null;
+  const trackPointer = (e) => {
+    lastPointer = { x: e.clientX, y: e.clientY };
+    lastPointerMoveTime = performance.now();
+  };
   window.addEventListener('pointermove', trackPointer, { passive: true });
   window.addEventListener('pointerdown', trackPointer, { passive: true });
   window.addEventListener('mousemove', trackPointer, { passive: true });
@@ -640,6 +644,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let burns = [];
     let fullBurnSince = null;
     let awaySince = null;
+    let prevPointerX = null;
+    let prevPointerY = null;
     let lastMouseX = null;
     let lastMouseY = null;
     let sourceImg = null;
@@ -807,16 +813,26 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (fullBurnSince === null) fullBurnSince = now;
 
-      // How long the pointer has been continuously away, from its own
-      // position — not from a mouseleave event, which a drifting wheat can
-      // fire while the user is still hovering.
-      if (pointerOver()) {
+      // Did the pointer itself move since the last frame? A drifting wheat
+      // sliding away from under a STILL pointer must not start the away
+      // clock — the user has not left, the wheat has. Only the pointer's
+      // own movement away (or a very long stillness, as a fallback against
+      // a stuck ribcage) starts it.
+      const moved = lastPointer !== null &&
+        (prevPointerX === null || lastPointer.x !== prevPointerX || lastPointer.y !== prevPointerY);
+      if (lastPointer !== null) {
+        prevPointerX = lastPointer.x;
+        prevPointerY = lastPointer.y;
+      }
+      const over = pointerOver();
+      if (over) {
         awaySince = null;
       } else if (awaySince === null) {
-        awaySince = now;
+        const stillLong = lastPointerMoveTime !== null && (now - lastPointerMoveTime > 30000);
+        if (moved || stillLong) awaySince = now;
       }
 
-      if (pointerOver()) {
+      if (over) {
         // Still there: come back after 3s and burn again.
         if (now - fullBurnSince >= 3000) doReset();
       } else if (awaySince !== null) {
@@ -957,10 +973,6 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', resizeCanvas);
 
     container.addEventListener('mouseenter', (e) => {
-      if (animationId) {
-        cancelAnimationFrame(animationId);
-        animationId = null;
-      }
       isHovering = true;
 
       const p = pointFromEvent(e);
@@ -976,6 +988,8 @@ document.addEventListener('DOMContentLoaded', () => {
       burns.forEach(b => {
         b.startTime = now - (b.radius / pixelsPerMs);
       });
+      // Keep the loop alive whenever there are burns to grow.
+      if (burns.length > 0 && !animationId) animationId = requestAnimationFrame(animate);
     });
 
     container.addEventListener('mousemove', (e) => {
@@ -1083,7 +1097,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(() => {
       const lp = (typeof lastPointer !== 'undefined' && lastPointer) ? ('ptr=' + Math.round(lastPointer.x) + ',' + Math.round(lastPointer.y)) : 'ptr=none';
       const rows = (window.__burnEffects || []).map((e, i) => '#' + i + ' ' + e.label + ' burns=' + e.burns + ' maxR=' + Math.round(e.maxRadius) + '/' + Math.round(e.maxRad) + ' over=' + e.over + ' awayMs=' + e.awayMs + ' fullMs=' + e.fullMs + ' hover=' + e.hovering);
-      pre.textContent = 'v8 ' + lp + '\n' + rows.join('\n');
+      pre.textContent = 'v9 ' + lp + '\n' + rows.join('\n');
     }, 250);
   })();
 
