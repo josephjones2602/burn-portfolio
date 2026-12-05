@@ -786,6 +786,24 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    // The floaters drift and rotate, so a bounding box is the WRONG size
+    // for them: it is the rotated box (221x156), not the wheat (200x109).
+    // Layout size (offsetWidth) is never affected by transforms, so use it.
+    function layoutWidth() { return canvas.offsetWidth; }
+    function layoutHeight() { return canvas.offsetHeight; }
+
+    // Current rotation of the container (0 for everything except the
+    // floating wheats), read from its computed transform matrix.
+    function containerRotation() {
+      const t = getComputedStyle(container).transform;
+      if (!t || t === 'none') return 0;
+      const m = t.match(/matrix\(([^)]+)\)/);
+      if (!m) return 0;
+      const parts = m[1].split(',').map(Number);
+      if (parts.length < 2 || !isFinite(parts[0]) || !isFinite(parts[1])) return 0;
+      return Math.atan2(parts[1], parts[0]);
+    }
+
     function animate() {
       if (burns.length === 0) {
         animationId = null;
@@ -793,8 +811,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const maxRad = Math.hypot(canvas.width, canvas.height);
-      const rect = canvas.getBoundingClientRect();
-      const domToCanvasScale = rect.width > 0 ? canvas.width / rect.width : 1;
+      const lw = layoutWidth();
+      const domToCanvasScale = lw > 0 ? canvas.width / lw : 1;
       const pixelsPerMs = (80 * domToCanvasScale) / 3000;
       const now = performance.now();
 
@@ -831,11 +849,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function spawnBurn(mx, my) {
-      if (mx < 0 || my < 0 || mx > canvas.width || my > canvas.height) return;
+      if (mx < 0 || my < 0 || mx > canvas.width || my > canvas.height) {
+        if (!opts.maskToSource) return;
+        mx = canvas.width / 2;
+        my = canvas.height / 2;
+      }
       if (opts.maskToSource) {
         if (!maskAlpha) return;
         const ix = Math.floor(mx), iy = Math.floor(my);
-        if (maskAlpha[(iy * canvas.width + ix) * 4 + 3] < 40) return;
+        if (maskAlpha[(iy * canvas.width + ix) * 4 + 3] < 40) {
+          // The point missed the wheat (transparent corner of a small,
+          // drifting, rotating floater). Burn from its centre instead of
+          // silently doing nothing — a hover on the wheat must burn it.
+          mx = canvas.width / 2;
+          my = canvas.height / 2;
+          const cx = Math.floor(mx), cy = Math.floor(my);
+          if (maskAlpha[(cy * canvas.width + cx) * 4 + 3] < 40) return;
+        }
       }
       const speeds = Array.from({ length: 16 }, () => 0.7 + Math.random() * 0.6);
       burns.push({ x: mx, y: my, radius: 0, startTime: performance.now(), speeds });
@@ -843,20 +873,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function pointFromEvent(e) {
+      const lw = layoutWidth(), lh = layoutHeight();
+      if (lw === 0 || lh === 0) return null;
+      // The bounding box is the rotated box; its centre is the canvas
+      // centre. Measure the pointer from that centre, rotate it back by
+      // the container's angle, then scale into canvas pixels.
       const rect = canvas.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return null;
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx, dy = e.clientY - cy;
+      const angle = containerRotation();
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const rx = dx * cos + dy * sin;
+      const ry = -dx * sin + dy * cos;
       return {
-        x: (e.clientX - rect.left) * (canvas.width / rect.width),
-        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+        x: (rx / lw + 0.5) * canvas.width,
+        y: (ry / lh + 0.5) * canvas.height
       };
     }
 
     function resizeCanvas() {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
+      const lw = layoutWidth(), lh = layoutHeight();
+      if (lw === 0 || lh === 0) return;
       const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-      const w = Math.max(1, Math.floor(rect.width * dpr));
-      const h = Math.max(1, Math.floor(rect.height * dpr));
+      const w = Math.max(1, Math.floor(lw * dpr));
+      const h = Math.max(1, Math.floor(lh * dpr));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -885,8 +925,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       spawnBurn(lastMouseX, lastMouseY);
 
-      const rect = canvas.getBoundingClientRect();
-      const pixelsPerMs = (80 * (canvas.width / Math.max(1, rect.width))) / 3000;
+      const lw = layoutWidth();
+      const pixelsPerMs = (80 * (canvas.width / Math.max(1, lw))) / 3000;
       const now = performance.now();
       burns.forEach(b => {
         b.startTime = now - (b.radius / pixelsPerMs);
