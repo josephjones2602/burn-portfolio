@@ -618,6 +618,19 @@ document.addEventListener('DOMContentLoaded', () => {
     let isHovering = false;
     let burns = [];
     let resetTimeoutId = null;
+    let leaveResetTimeoutId = null;
+
+    // Back to a fresh, unburned picture so it can be burned again.
+    function resetToPristine() {
+      burns = [];
+      drawPristine();
+      if (resetTimeoutId) { clearTimeout(resetTimeoutId); resetTimeoutId = null; }
+      if (leaveResetTimeoutId) { clearTimeout(leaveResetTimeoutId); leaveResetTimeoutId = null; }
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+    }
     let lastMouseX = null;
     let lastMouseY = null;
     let sourceImg = null;
@@ -674,7 +687,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function drawBurn() {
-      const maxRad = Math.max(canvas.width, canvas.height) * 2.5;
+      const maxRad = Math.hypot(canvas.width, canvas.height);
       const isFullyBurned = burns.length > 0 && burns.every(b => b.radius >= maxRad);
 
       paintSource();
@@ -731,7 +744,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function checkReset() {
       if (burns.length === 0) return;
-      const maxRad = Math.max(canvas.width, canvas.height) * 2.5;
+      const maxRad = Math.hypot(canvas.width, canvas.height);
       const anyActive = burns.some(b => b.radius < maxRad);
 
       if (!anyActive) {
@@ -763,10 +776,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      const maxRad = Math.max(canvas.width, canvas.height) * 2.5;
+      const maxRad = Math.hypot(canvas.width, canvas.height);
       const rect = canvas.getBoundingClientRect();
       const domToCanvasScale = rect.width > 0 ? canvas.width / rect.width : 1;
-      const pixelsPerMs = (96 * domToCanvasScale) / 3000;
+      const pixelsPerMs = (140 * domToCanvasScale) / 3000;
       const now = performance.now();
 
       burns.forEach(b => {
@@ -821,10 +834,9 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', resizeCanvas);
 
     container.addEventListener('mouseenter', (e) => {
-      if (animationId) {
-        cancelAnimationFrame(animationId);
-        animationId = null;
-      }
+      // Fresh burn every time: cancel a pending leave-reset, clear any
+      // half-burned state from last time, and start from the clean picture.
+      resetToPristine();
       isHovering = true;
 
       const p = pointFromEvent(e);
@@ -835,7 +847,7 @@ document.addEventListener('DOMContentLoaded', () => {
       spawnBurn(lastMouseX, lastMouseY);
 
       const rect = canvas.getBoundingClientRect();
-      const pixelsPerMs = (96 * (canvas.width / Math.max(1, rect.width))) / 3000;
+      const pixelsPerMs = (140 * (canvas.width / Math.max(1, rect.width))) / 3000;
       const now = performance.now();
       burns.forEach(b => {
         b.startTime = now - (b.radius / pixelsPerMs);
@@ -859,6 +871,8 @@ document.addEventListener('DOMContentLoaded', () => {
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
+      if (leaveResetTimeoutId) clearTimeout(leaveResetTimeoutId);
+      leaveResetTimeoutId = setTimeout(resetToPristine, 2000);
     });
 
     // Tap: touch users get a burn where they tap, instead of a hover.
