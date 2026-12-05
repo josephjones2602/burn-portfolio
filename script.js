@@ -321,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
         canvas.className = 'burn-canvas';
         canvas.setAttribute('aria-hidden', 'true');
         wrap.appendChild(canvas);
-        attachBurnEffect({ canvas, source: img, container: wrap, maskToSource: true, label: 'floater-' + i });
+        attachBurnEffect({ canvas, source: img, container: wrap, maskToSource: true });
       };
       if (img.complete) addFloaterBurn();
       else img.addEventListener('load', addFloaterBurn);
@@ -760,6 +760,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (!anyActive) {
         if (!resetTimeoutId) {
+          // Fully burned. While the mouse is still there, come back after 3s
+          // and burn again. Once the mouse has left, let the burned-through
+          // picture linger for 8s first — that is the reveal, not a glitch —
+          // and only then restore it so it can be burned again.
+          const lingerMs = isHovering ? 3000 : 8000;
           resetTimeoutId = setTimeout(() => {
             burns = [];
             drawPristine();
@@ -773,7 +778,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isHovering && lastMouseX !== null && lastMouseY !== null) {
               spawnBurn(lastMouseX, lastMouseY);
             }
-          }, 3000);
+          }, lingerMs);
         }
       } else if (resetTimeoutId) {
         clearTimeout(resetTimeoutId);
@@ -903,23 +908,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     container.addEventListener('mouseleave', () => {
       // Do not reset here: a burn that has started keeps burning all the way
-      // through on its own, and the picture only comes back 3s after it has
-      // fully burned (see checkReset). That is what lets it be burned again.
+      // through on its own. Cancel any 3s hover-reset already counting down,
+      // so the 8s linger (see checkReset) starts from the moment the mouse
+      // leaves instead of cutting the reveal short.
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
-    });
-
-    // Debug hook: with ?debugburn=1 in the URL, a live readout on the page
-    // shows every burn effect's state (temporary, for diagnosing resets).
-    (window.__burnEffects = window.__burnEffects || []).push({
-      get burns() { return burns.length; },
-      get maxRadius() { return burns.reduce((m, b) => Math.max(m, b.radius), 0); },
-      get maxRad() { return Math.hypot(canvas.width, canvas.height); },
-      get animating() { return !!animationId; },
-      get resetPending() { return !!resetTimeoutId; },
-      get hovering() { return isHovering; },
-      get label() { return opts.label || canvas.id || canvas.className; }
+      if (resetTimeoutId) {
+        clearTimeout(resetTimeoutId);
+        resetTimeoutId = null;
+      }
     });
 
     // Tap: touch users get a burn where they tap, instead of a hover.
@@ -940,7 +938,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('profilePicContainer');
     const img = document.getElementById('joseph-img');
     if (!canvas || !img || !container) return;
-    attachBurnEffect({ canvas, source: img, container, label: 'portrait' });
+    attachBurnEffect({ canvas, source: img, container });
   })();
 
   // 9b. Any <img class="burnable">: burns away to reveal a scorched copy of
@@ -974,23 +972,9 @@ document.addEventListener('DOMContentLoaded', () => {
         canvas,
         source: img,
         container: parent,
-        fit: img.closest('.carousel-track') ? 'contain' : 'cover',
-        label: 'burnable-' + (img.getAttribute('src') || '').split('/').pop()
+        fit: img.closest('.carousel-track') ? 'contain' : 'cover'
       });
     });
-  })();
-
-  // Debug readout: ?debugburn=1 shows a live panel of every burn effect.
-  (function initBurnDebug() {
-    if (!new URLSearchParams(location.search).has('debugburn')) return;
-    const pre = document.createElement('pre');
-    pre.id = 'burn-debug';
-    pre.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;background:rgba(0,0,0,0.88);color:#0f0;font:11px monospace;padding:8px;max-width:92vw;max-height:42vh;overflow:auto;pointer-events:none;white-space:pre-wrap;';
-    document.body.appendChild(pre);
-    setInterval(() => {
-      const rows = (window.__burnEffects || []).map((e, i) => '#' + i + ' ' + e.label + ' burns=' + e.burns + ' maxR=' + Math.round(e.maxRadius) + '/' + Math.round(e.maxRad) + ' anim=' + e.animating + ' reset=' + e.resetPending + ' hover=' + e.hovering);
-      pre.textContent = rows.join('\n') || 'no burn effects';
-    }, 250);
   })();
 
   // 9c. Passion-project book: burns the cover away to reveal the pages.
@@ -1006,8 +990,7 @@ document.addEventListener('DOMContentLoaded', () => {
       canvas,
       source: 'static/images/ForeignExchangeInHellCover.png',
       container: book,
-      tint: ['rgba(143,106,58,0.25)', 'rgba(92,67,34,0.35)'],
-      label: 'book'
+      tint: ['rgba(143,106,58,0.25)', 'rgba(92,67,34,0.35)']
     });
   })();
 });
