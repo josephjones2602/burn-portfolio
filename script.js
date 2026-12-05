@@ -629,7 +629,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let animationId = null;
     let isHovering = false;
     let burns = [];
-    let resetTimeoutId = null;
+    let fullBurnSince = null;
+    let lastLeaveAt = null;
     let lastMouseX = null;
     let lastMouseY = null;
     let sourceImg = null;
@@ -753,36 +754,44 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    // When the picture first became fully burned, and when the mouse last
+    // left it. A single timer armed at full-burn cannot be trusted here: a
+    // floating wheat drifts in and out from under a still pointer, so
+    // "hovering" flickers and a timer armed during one flicker fires during
+    // another, cutting the reveal short. Instead, re-decide every frame
+    // from these two timestamps.
+    function doReset() {
+      burns = [];
+      drawPristine();
+      fullBurnSince = null;
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+      if (isHovering && lastMouseX !== null && lastMouseY !== null) {
+        spawnBurn(lastMouseX, lastMouseY);
+      }
+    }
+
     function checkReset() {
-      if (burns.length === 0) return;
+      if (burns.length === 0) { fullBurnSince = null; return; }
       const maxRad = Math.hypot(canvas.width, canvas.height);
       const anyActive = burns.some(b => b.radius < maxRad);
+      const now = performance.now();
 
-      if (!anyActive) {
-        if (!resetTimeoutId) {
-          // Fully burned. While the mouse is still there, come back after 3s
-          // and burn again. Once the mouse has left, let the burned-through
-          // picture linger for 8s first — that is the reveal, not a glitch —
-          // and only then restore it so it can be burned again.
-          const lingerMs = isHovering ? 3000 : 8000;
-          resetTimeoutId = setTimeout(() => {
-            burns = [];
-            drawPristine();
-            resetTimeoutId = null;
+      if (anyActive) {
+        fullBurnSince = null;
+        return;
+      }
+      if (fullBurnSince === null) fullBurnSince = now;
 
-            if (animationId) {
-              cancelAnimationFrame(animationId);
-              animationId = null;
-            }
-
-            if (isHovering && lastMouseX !== null && lastMouseY !== null) {
-              spawnBurn(lastMouseX, lastMouseY);
-            }
-          }, lingerMs);
-        }
-      } else if (resetTimeoutId) {
-        clearTimeout(resetTimeoutId);
-        resetTimeoutId = null;
+      if (isHovering) {
+        // Still there: come back after 3s and burn again.
+        if (now - fullBurnSince >= 3000) doReset();
+      } else if (lastLeaveAt !== null) {
+        // Gone: the reveal lingers until 8s after the mouse left AND at
+        // least 3s after the burn finished, whichever is later.
+        if (now - lastLeaveAt >= 8000 && now - fullBurnSince >= 3000) doReset();
       }
     }
 
@@ -917,6 +926,7 @@ document.addEventListener('DOMContentLoaded', () => {
         animationId = null;
       }
       isHovering = true;
+      lastLeaveAt = null;
 
       const p = pointFromEvent(e);
       if (!p) return;
@@ -948,16 +958,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     container.addEventListener('mouseleave', () => {
       // Do not reset here: a burn that has started keeps burning all the way
-      // through on its own. Cancel any 3s hover-reset already counting down,
-      // so the 8s linger (see checkReset) starts from the moment the mouse
-      // leaves instead of cutting the reveal short.
+      // through on its own, and the picture only comes back once it has
+      // been fully burned AND the mouse has been away for 8s (checkReset).
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
-      if (resetTimeoutId) {
-        clearTimeout(resetTimeoutId);
-        resetTimeoutId = null;
-      }
+      lastLeaveAt = performance.now();
     });
 
     // Tap: touch users get a burn where they tap, instead of a hover.
