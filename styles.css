@@ -444,6 +444,18 @@ nav a.active {
   animation: floatRandomMotion 12s infinite ease-in-out;
 }
 
+/* Ribcage underneath a floating wheat, cut into the wheat's own shape.
+   It only shows where the wheat has burned away. */
+.mini-wheat-ribcage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+
 .mini-wheat-floater {
   display: block;
   pointer-events: none;

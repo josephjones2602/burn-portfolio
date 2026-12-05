@@ -292,24 +292,36 @@ document.addEventListener('DOMContentLoaded', () => {
       wrap.style.animationDuration = (10 + Math.random() * 10) + 's';
       wrap.style.animationDelay = '-' + (Math.random() * 10) + 's';
 
+      // Ribcage underneath, cut into the wheat's own shape: burning the
+      // wheat away reveals the ribs, the same way the portrait reveals the
+      // skeleton on the home page.
+      const rib = document.createElement('img');
+      rib.src = 'static/images/MiniWheats/MiniWheatRibcage.png';
+      rib.alt = '';
+      rib.className = 'mini-wheat-ribcage';
+      wrap.appendChild(rib);
+
       const img = document.createElement('img');
       img.src = 'static/images/MiniWheats/MiniWheat.png';
       img.alt = '';
       img.className = 'mini-wheat-floater';
       img.style.width = '200px';
       img.style.height = 'auto';
+      // Hidden: it only sizes the wrapper and feeds the burn canvas, which
+      // is the wheat the user actually sees.
+      img.style.visibility = 'hidden';
 
       wrap.appendChild(img);
       miniWheatsBrand.appendChild(wrap);
 
-      // Each floating wheat burns away to a scorched wheat on hover/tap.
+      // Each floating wheat burns away to the ribcage on hover/tap, and only
+      // the wheat itself burns — never the transparent square around it.
       const addFloaterBurn = () => {
         const canvas = document.createElement('canvas');
         canvas.className = 'burn-canvas';
         canvas.setAttribute('aria-hidden', 'true');
         wrap.appendChild(canvas);
-        img.classList.add('burn-under-scorched');
-        attachBurnEffect({ canvas, source: img, container: wrap });
+        attachBurnEffect({ canvas, source: img, container: wrap, maskToSource: true });
       };
       if (img.complete) addFloaterBurn();
       else img.addEventListener('load', addFloaterBurn);
@@ -618,19 +630,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let isHovering = false;
     let burns = [];
     let resetTimeoutId = null;
-    let leaveResetTimeoutId = null;
-
-    // Back to a fresh, unburned picture so it can be burned again.
-    function resetToPristine() {
-      burns = [];
-      drawPristine();
-      if (resetTimeoutId) { clearTimeout(resetTimeoutId); resetTimeoutId = null; }
-      if (leaveResetTimeoutId) { clearTimeout(leaveResetTimeoutId); leaveResetTimeoutId = null; }
-      if (animationId) {
-        cancelAnimationFrame(animationId);
-        animationId = null;
-      }
-    }
     let lastMouseX = null;
     let lastMouseY = null;
     let sourceImg = null;
@@ -648,18 +647,24 @@ document.addEventListener('DOMContentLoaded', () => {
       return sourceImg.complete && sourceImg.naturalWidth > 0;
     }
 
-    function paintSource() {
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (!sourceReady()) return;
+    // Draw the source image, cover- (or contain-)fitting the canvas.
+    function drawSourceCovered(comp) {
+      ctx.globalCompositeOperation = comp;
       const cw = canvas.width, ch = canvas.height;
-      // Cover by default; 'contain' for images shown letterboxed (carousel posters).
       const scale = opts.fit === 'contain'
         ? Math.min(cw / sourceImg.naturalWidth, ch / sourceImg.naturalHeight)
         : Math.max(cw / sourceImg.naturalWidth, ch / sourceImg.naturalHeight);
       const dw = sourceImg.naturalWidth * scale;
       const dh = sourceImg.naturalHeight * scale;
       ctx.drawImage(sourceImg, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+    }
+
+    function paintSource() {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!sourceReady()) return;
+      const cw = canvas.width, ch = canvas.height;
+      drawSourceCovered('source-over');
       if (opts.tint) {
         const g = ctx.createLinearGradient(0, 0, 0, ch);
         g.addColorStop(0, opts.tint[0]);
@@ -740,6 +745,12 @@ document.addEventListener('DOMContentLoaded', () => {
         buildJaggedPath(ctx, b, 0);
         ctx.fill();
       });
+
+      // Wheat-only burn: keep the ember glow and the holes inside the
+      // wheat itself, so the transparent corners never catch fire.
+      if (opts.maskToSource && sourceReady()) {
+        drawSourceCovered('destination-in');
+      }
     }
 
     function checkReset() {
@@ -779,7 +790,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const maxRad = Math.hypot(canvas.width, canvas.height);
       const rect = canvas.getBoundingClientRect();
       const domToCanvasScale = rect.width > 0 ? canvas.width / rect.width : 1;
-      const pixelsPerMs = (140 * domToCanvasScale) / 3000;
+      const pixelsPerMs = (80 * domToCanvasScale) / 3000;
       const now = performance.now();
 
       burns.forEach(b => {
@@ -798,8 +809,29 @@ document.addEventListener('DOMContentLoaded', () => {
       animationId = requestAnimationFrame(animate);
     }
 
+    // For masked burns, the source image's alpha per canvas pixel, rebuilt
+    // whenever the canvas is sized. Burns only start on an opaque pixel.
+    let maskAlpha = null;
+    function buildMask() {
+      if (!opts.maskToSource || !sourceReady()) { maskAlpha = null; return; }
+      const mc = document.createElement('canvas');
+      mc.width = canvas.width;
+      mc.height = canvas.height;
+      const mctx = mc.getContext('2d');
+      const scale = Math.max(canvas.width / sourceImg.naturalWidth, canvas.height / sourceImg.naturalHeight);
+      const dw = sourceImg.naturalWidth * scale;
+      const dh = sourceImg.naturalHeight * scale;
+      mctx.drawImage(sourceImg, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+      maskAlpha = mctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    }
+
     function spawnBurn(mx, my) {
       if (mx < 0 || my < 0 || mx > canvas.width || my > canvas.height) return;
+      if (opts.maskToSource) {
+        if (!maskAlpha) return;
+        const ix = Math.floor(mx), iy = Math.floor(my);
+        if (maskAlpha[(iy * canvas.width + ix) * 4 + 3] < 40) return;
+      }
       const speeds = Array.from({ length: 16 }, () => 0.7 + Math.random() * 0.6);
       burns.push({ x: mx, y: my, radius: 0, startTime: performance.now(), speeds });
       if (!animationId) animationId = requestAnimationFrame(animate);
@@ -826,6 +858,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (burns.length === 0) drawPristine();
       else drawBurn();
+      buildMask();
     }
 
     if (sourceReady()) resizeCanvas();
@@ -834,9 +867,10 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', resizeCanvas);
 
     container.addEventListener('mouseenter', (e) => {
-      // Fresh burn every time: cancel a pending leave-reset, clear any
-      // half-burned state from last time, and start from the clean picture.
-      resetToPristine();
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
       isHovering = true;
 
       const p = pointFromEvent(e);
@@ -847,7 +881,7 @@ document.addEventListener('DOMContentLoaded', () => {
       spawnBurn(lastMouseX, lastMouseY);
 
       const rect = canvas.getBoundingClientRect();
-      const pixelsPerMs = (140 * (canvas.width / Math.max(1, rect.width))) / 3000;
+      const pixelsPerMs = (80 * (canvas.width / Math.max(1, rect.width))) / 3000;
       const now = performance.now();
       burns.forEach(b => {
         b.startTime = now - (b.radius / pixelsPerMs);
@@ -868,11 +902,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     container.addEventListener('mouseleave', () => {
+      // Do not reset here: a burn that has started keeps burning all the way
+      // through on its own, and the picture only comes back 3s after it has
+      // fully burned (see checkReset). That is what lets it be burned again.
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
-      if (leaveResetTimeoutId) clearTimeout(leaveResetTimeoutId);
-      leaveResetTimeoutId = setTimeout(resetToPristine, 2000);
     });
 
     // Tap: touch users get a burn where they tap, instead of a hover.
