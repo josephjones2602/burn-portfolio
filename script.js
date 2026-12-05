@@ -619,6 +619,13 @@ document.addEventListener('DOMContentLoaded', () => {
   //    Deliberately NOT gated on the fire cursor: the burn is the signature
   //    interaction and must work on any desktop with a mouse, even on a
   //    touchscreen laptop or after the hydrant puts the cursor fire out.
+  // Last known pointer position on the page (client coords), updated on
+  // every pointer move/down. See pointerOver() in attachBurnEffect.
+  let lastPointer = null;
+  const trackPointer = (e) => { lastPointer = { x: e.clientX, y: e.clientY }; };
+  window.addEventListener('pointermove', trackPointer, { passive: true });
+  window.addEventListener('pointerdown', trackPointer, { passive: true });
+
   function attachBurnEffect(opts) {
     const canvas = opts.canvas;
     const container = opts.container || canvas.parentElement;
@@ -630,7 +637,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let isHovering = false;
     let burns = [];
     let fullBurnSince = null;
-    let lastLeaveAt = null;
+    let awaySince = null;
     let lastMouseX = null;
     let lastMouseY = null;
     let sourceImg = null;
@@ -760,21 +767,34 @@ document.addEventListener('DOMContentLoaded', () => {
     // "hovering" flickers and a timer armed during one flicker fires during
     // another, cutting the reveal short. Instead, re-decide every frame
     // from these two timestamps.
+    // Is the pointer over this picture RIGHT NOW? Uses the pointer's last
+    // known position against the picture's CURRENT place (rotation-corrected),
+    // not mouseenter/mouseleave — a drifting wheat moves in and out from
+    // under a still pointer, so those events flicker and cannot be trusted
+    // for the linger. Falls back to isHovering before any pointer is seen.
+    function pointerOver() {
+      if (!lastPointer) return isHovering;
+      const p = pointFromClient(lastPointer.x, lastPointer.y);
+      if (!p) return false;
+      return p.x >= 0 && p.x <= canvas.width && p.y >= 0 && p.y <= canvas.height;
+    }
+
     function doReset() {
       burns = [];
       drawPristine();
       fullBurnSince = null;
+      awaySince = null;
       if (animationId) {
         cancelAnimationFrame(animationId);
         animationId = null;
       }
-      if (isHovering && lastMouseX !== null && lastMouseY !== null) {
+      if (pointerOver() && lastMouseX !== null && lastMouseY !== null) {
         spawnBurn(lastMouseX, lastMouseY);
       }
     }
 
     function checkReset() {
-      if (burns.length === 0) { fullBurnSince = null; return; }
+      if (burns.length === 0) { fullBurnSince = null; awaySince = null; return; }
       const maxRad = Math.hypot(canvas.width, canvas.height);
       const anyActive = burns.some(b => b.radius < maxRad);
       const now = performance.now();
@@ -785,13 +805,23 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (fullBurnSince === null) fullBurnSince = now;
 
-      if (isHovering) {
+      // How long the pointer has been continuously away, from its own
+      // position — not from a mouseleave event, which a drifting wheat can
+      // fire while the user is still hovering.
+      if (pointerOver()) {
+        awaySince = null;
+      } else if (awaySince === null) {
+        awaySince = now;
+      }
+
+      if (pointerOver()) {
         // Still there: come back after 3s and burn again.
         if (now - fullBurnSince >= 3000) doReset();
-      } else if (lastLeaveAt !== null) {
-        // Gone: the reveal lingers until 8s after the mouse left AND at
-        // least 3s after the burn finished, whichever is later.
-        if (now - lastLeaveAt >= 8000 && now - fullBurnSince >= 3000) doReset();
+      } else if (awaySince !== null) {
+        // Gone: the reveal lingers until the pointer has been away for 8s
+        // AND at least 3s have passed since the burn finished, whichever
+        // is later.
+        if (now - awaySince >= 8000 && now - fullBurnSince >= 3000) doReset();
       }
     }
 
@@ -881,7 +911,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!animationId) animationId = requestAnimationFrame(animate);
     }
 
-    function pointFromEvent(e) {
+    function pointFromClient(clientX, clientY) {
       const lw = layoutWidth(), lh = layoutHeight();
       if (lw === 0 || lh === 0) return null;
       // The bounding box is the rotated box; its centre is the canvas
@@ -889,7 +919,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // the container's angle, then scale into canvas pixels.
       const rect = canvas.getBoundingClientRect();
       const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-      const dx = e.clientX - cx, dy = e.clientY - cy;
+      const dx = clientX - cx, dy = clientY - cy;
       const angle = containerRotation();
       const cos = Math.cos(angle), sin = Math.sin(angle);
       const rx = dx * cos + dy * sin;
@@ -898,6 +928,10 @@ document.addEventListener('DOMContentLoaded', () => {
         x: (rx / lw + 0.5) * canvas.width,
         y: (ry / lh + 0.5) * canvas.height
       };
+    }
+
+    function pointFromEvent(e) {
+      return pointFromClient(e.clientX, e.clientY);
     }
 
     function resizeCanvas() {
@@ -926,7 +960,6 @@ document.addEventListener('DOMContentLoaded', () => {
         animationId = null;
       }
       isHovering = true;
-      lastLeaveAt = null;
 
       const p = pointFromEvent(e);
       if (!p) return;
@@ -959,11 +992,12 @@ document.addEventListener('DOMContentLoaded', () => {
     container.addEventListener('mouseleave', () => {
       // Do not reset here: a burn that has started keeps burning all the way
       // through on its own, and the picture only comes back once it has
-      // been fully burned AND the mouse has been away for 8s (checkReset).
+      // been fully burned AND the pointer has been away for 8s (checkReset
+      // measures that from the pointer's own position, since a drifting
+      // wheat can fire mouseleave while the user is still hovering).
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
-      lastLeaveAt = performance.now();
     });
 
     // Tap: touch users get a burn where they tap, instead of a hover.
