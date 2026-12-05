@@ -130,13 +130,39 @@ function generateMiniWheatsIpsum() {
    DOM READY INITIALIZATION
 ========================================================== */
 document.addEventListener('DOMContentLoaded', () => {
-  // 0. Highlight active nav link based on current URL filename
+  // 0. Scroll reveal: animate .reveal elements only when they enter view,
+  // once, staggered by --i. Without JS / with reduced motion, CSS shows them.
+  const revealEls = document.querySelectorAll('.reveal');
+  if (revealEls.length && 'IntersectionObserver' in window &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+    revealEls.forEach((el) => revealObserver.observe(el));
+  } else {
+    revealEls.forEach((el) => el.classList.add('visible'));
+  }
+
+  // 0b. Highlight active nav link based on current URL filename
   const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+  const campaignPages = ['mini-wheats.html', 'print-campaign.html', '360-campaign.html', 'hinge-video.html', 'hot-hands.html'];
   document.querySelectorAll('nav a').forEach(link => {
-    const linkPage = link.getAttribute('href').split('/').pop();
-    if (linkPage === currentPage || (currentPage === '' && linkPage === 'index.html')) {
+    const href = link.getAttribute('href') || '';
+    const linkPage = href.split('#')[0].split('/').pop();
+    const isWorkLink = href.includes('#campaigns');
+    const matches = linkPage === currentPage || (currentPage === '' && linkPage === 'index.html');
+    const isCampaignWork = isWorkLink && campaignPages.includes(currentPage);
+    if (matches || isCampaignWork) {
       link.classList.add('active');
       link.setAttribute('aria-current', 'page');
+    } else {
+      link.classList.remove('active');
+      link.removeAttribute('aria-current');
     }
   });
 
@@ -276,21 +302,39 @@ document.addEventListener('DOMContentLoaded', () => {
   (function initFireCursor() {
     const canvas = document.getElementById('fireCursorCanvas');
     if (!canvas) {
-      window.isFireCursorActive = false;
+      // Idle pause: a full-screen canvas running at 60fps while nobody moves
+    // the mouse is pure battery/CPU burn. Stop after 2.5s idle, resume on move.
+    let idleTimer = null;
+    function armIdleTimer() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => { running = false; cancelAnimationFrame(rafId); }, 2500);
+    }
+    function wakeFromIdle() {
+      if (!window.isFireCursorActive) return;
+      if (!running) {
+        running = true;
+        lastFrame = performance.now();
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(loop);
+      }
+      armIdleTimer();
+    }
+
+    window.isFireCursorActive = false;
       window.startFireCursor = () => {};
       window.stopFireCursor = () => {};
       return;
     }
 
-    const DPR = Math.max(1, Math.floor(window.devicePixelRatio || 1));
+    const DPR = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1)); // cap DPR: 2x/3x screens were doing 4-9x the work
     const ctx = canvas.getContext('2d');
 
     const config = {
       desktopOnly: true,
-      maxFlameParticles: 220,
-      maxSingeMarks: 100,
-      emission: 11,
-      singeEveryNFrames: 3,
+      maxFlameParticles: 90,
+      maxSingeMarks: 40,
+      emission: 5,
+      singeEveryNFrames: 6,
       followLerp: 0.22,
       fire: {
         gravity: -0.02,
@@ -465,6 +509,7 @@ document.addEventListener('DOMContentLoaded', () => {
       onMouseMove = (e) => {
         mouse.x = e.clientX;
         mouse.y = e.clientY;
+        wakeFromIdle();
         if (isInteractive(e.target)) {
           document.body.classList.remove('fire-cursor-enabled');
         } else {
@@ -474,6 +519,10 @@ document.addEventListener('DOMContentLoaded', () => {
       window.addEventListener('mousemove', onMouseMove, { passive: true });
 
       onBlur = () => { running = false; };
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { running = false; cancelAnimationFrame(rafId); }
+        else wakeFromIdle();
+      });
       onFocus = () => {
         if (window.isFireCursorActive) {
           running = true;
@@ -516,8 +565,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (hydrantImg) {
     const updateHydrantIcon = () => {
       hydrantImg.src = window.isFireCursorActive
-        ? 'static/icons/hydrant.png'
-        : 'static/icons/hydrantWater.png';
+        ? 'static/icons/hydrant-128.png'
+        : 'static/icons/hydrantWater-128.png';
     };
     updateHydrantIcon();
 

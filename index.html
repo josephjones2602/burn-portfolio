@@ -5,29 +5,36 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Copywriter Portfolio | Joseph Jones</title>
+  <meta name="description" content="Joseph Jones is an advertising copywriter at BYU. See the Patagonia 360° campaign, Frosted Mini Wheats, Old Bay, Hinge, Hot Hands, and his passion project, Foreign Exchange in Hell." />
+  <meta name="theme-color" content="#1b1a17" />
+  <meta property="og:title" content="Copywriter Portfolio | Joseph Jones" />
+  <meta property="og:description" content="I set people on fire. And those screams, delighted screams, set me on fire, too." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="static/images/thumbs/patagonia-360.jpg" />
   <link rel="icon" type="image/svg+xml" href="static/icons/Flaming Favicon.svg">
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;600&display=swap"
     rel="stylesheet">
+  <link rel="preload" as="image" href="static/images/Joseph-Jones-Skeleton-Portrait-800.jpg">
   <link rel="stylesheet" href="styles.css">
+  <noscript><style>.reveal { opacity: 1 !important; transform: none !important; }</style></noscript>
 </head>
 
 <body>
 
   <nav>
     <a href="index.html" class="active" aria-current="page">Home</a>
-    <a href="mini-wheats.html">Mini Wheats</a>
-    <a href="print-campaign.html">Print Campaign</a>
-    <a href="360-campaign.html">360 Campaign</a>
-    <a href="hinge-video.html">Hinge Video</a>
+    <a href="index.html#campaigns">Work</a>
     <a href="breadth-of-work.html">Breadth of Work</a>
-    <a href="hot-hands.html">Hot Hands</a>
     <a href="passion-project.html">Passion Project</a>
+    <a href="#contact">Contact</a>
   </nav>
 
   <div id="hydrant">
-    <img src="static/icons/hydrant.png" alt="Toggle fire cursor">
+    <img src="static/icons/hydrant-128.png" alt="Toggle fire cursor" width="64" height="64" loading="lazy" decoding="async">
   </div>
 
   <main>
@@ -35,11 +42,12 @@
       <div class="hero-content">
         <div class="hero-identity">
           <div class="profile-wrapper" id="profilePicContainer">
-            <img src="static/images/Joseph Jones Skeleton Portrait.jpeg" alt="Joseph Jones Skeleton Portrait" id="skeleton-img" class="profile-pic">
+            <img src="static/images/Joseph-Jones-Skeleton-Portrait-800.jpg" alt="Joseph Jones Skeleton Portrait" id="skeleton-img" class="profile-pic" width="800" height="1200" fetchpriority="high">
             <canvas id="burnCanvas" class="profile-pic"></canvas>
-            <img src="static/images/Joseph Jones Portrait.jpg" alt="Joseph Jones Portrait" id="joseph-img" class="profile-pic" style="display:none;">
+            <img src="static/images/Joseph-Jones-Portrait-800.jpg" alt="Joseph Jones Portrait" id="joseph-img" class="profile-pic" width="800" height="1199" style="display:none;" loading="lazy" decoding="async">
           </div>
           <h1 class="hero-name">Joseph Jones</h1>
+          <p class="hero-role">Advertising Copywriter &middot; BYU</p>
         </div>
         <div class="bio-text">
           <p>
@@ -47,10 +55,80 @@
             <br><br>I’m from Eagle Mountain, Utah. In my free time I sing, dance, and act. <br><br>
             Shoot me! A message, I mean.
           </p>
-          <a href="#contact" class="resume-btn">Contact Me</a>
+          <a href="#campaigns" class="resume-btn">See the Work</a>
+          <a href="#contact" class="resume-btn resume-btn-ghost">Contact Me</a>
         </div>
       </div>
     </header>
+
+    <section id="campaigns" aria-labelledby="campaigns-title">
+      <h2 class="section-title reveal" id="campaigns-title">The Work</h2>
+      <p class="section-intro reveal">Six campaigns. Pick one — every card is a button straight into the work.</p>
+
+      <div class="campaign-grid">
+        <a class="campaign-card reveal" href="360-campaign.html" style="--i:0">
+          <span class="campaign-thumb"><img src="static/images/thumbs/patagonia-360.jpg" alt="Patagonia 360 campaign poster" width="800" height="500" loading="lazy" decoding="async"></span>
+          <span class="campaign-body">
+            <span class="campaign-kicker">360&deg; Campaign</span>
+            <span class="campaign-name">Patagonia</span>
+            <span class="campaign-desc">Posters, mobile, radio &amp; TV — a full-funnel outdoor campaign.</span>
+            <span class="campaign-cta">View campaign <span aria-hidden="true">&rarr;</span></span>
+          </span>
+        </a>
+
+        <a class="campaign-card reveal" href="mini-wheats.html" style="--i:1">
+          <span class="campaign-thumb"><img src="static/images/thumbs/mini-wheats.jpg" alt="Frosted Mini Wheats" width="800" height="500" loading="lazy" decoding="async"></span>
+          <span class="campaign-body">
+            <span class="campaign-kicker">Interactive &middot; Radio</span>
+            <span class="campaign-name">Frosted Mini Wheats</span>
+            <span class="campaign-desc">A Mini Wheats ipsum generator, radio spot &amp; a very full chair.</span>
+            <span class="campaign-cta">View campaign <span aria-hidden="true">&rarr;</span></span>
+          </span>
+        </a>
+
+        <a class="campaign-card reveal" href="print-campaign.html" style="--i:2">
+          <span class="campaign-thumb"><img src="static/images/thumbs/old-bay.jpg" alt="Old Bay Seasoning print ad" width="800" height="500" loading="lazy" decoding="async"></span>
+          <span class="campaign-body">
+            <span class="campaign-kicker">Print Campaign</span>
+            <span class="campaign-name">Old Bay Seasoning</span>
+            <span class="campaign-desc">Three print ads — Janice, Jimmy &amp; Mace — with a very specific spice.</span>
+            <span class="campaign-cta">View campaign <span aria-hidden="true">&rarr;</span></span>
+          </span>
+        </a>
+
+        <a class="campaign-card reveal" href="hinge-video.html" style="--i:3">
+          <span class="campaign-thumb"><img src="static/images/thumbs/hinge-video.jpg" alt="Hinge video thumbnail" width="800" height="500" loading="lazy" decoding="async"></span>
+          <span class="campaign-body">
+            <span class="campaign-kicker">Video</span>
+            <span class="campaign-name">Hinge</span>
+            <span class="campaign-desc">A dating-app video, made to be watched — not just scrolled past.</span>
+            <span class="campaign-cta">Watch the video <span aria-hidden="true">&rarr;</span></span>
+          </span>
+        </a>
+
+        <a class="campaign-card reveal" href="hot-hands.html" style="--i:4">
+          <span class="campaign-thumb"><img src="static/images/thumbs/hot-hands.jpg" alt="Hot Hands TV spot" width="800" height="500" loading="lazy" decoding="async"></span>
+          <span class="campaign-body">
+            <span class="campaign-kicker">TV Spot &middot; Best One-Off</span>
+            <span class="campaign-name">Hot Hands</span>
+            <span class="campaign-desc">One big idea, under the spotlight. Literally.</span>
+            <span class="campaign-cta">View campaign <span aria-hidden="true">&rarr;</span></span>
+          </span>
+        </a>
+
+        <a class="campaign-card reveal" href="passion-project.html" style="--i:5">
+          <span class="campaign-thumb"><img src="static/images/thumbs/passion-project.jpg" alt="Foreign Exchange in Hell book cover" width="800" height="500" loading="lazy" decoding="async"></span>
+          <span class="campaign-body">
+            <span class="campaign-kicker">Passion Project</span>
+            <span class="campaign-name">Foreign Exchange in Hell</span>
+            <span class="campaign-desc">A novel — the writing that happens when no client is watching.</span>
+            <span class="campaign-cta">Open the book <span aria-hidden="true">&rarr;</span></span>
+          </span>
+        </a>
+      </div>
+
+      <p class="campaigns-more reveal"><a href="breadth-of-work.html">See the full breadth of work &rarr;</a></p>
+    </section>
   </main>
 
   <footer class="site-footer" id="contact">
@@ -63,12 +141,12 @@
         </a>
       </p>
     </div>
-    <p class="footer-copy">© 2025 Joseph Jones · Advertising Copywriter</p>
+    <p class="footer-copy">&copy; 2026 Joseph Jones &middot; Advertising Copywriter</p>
   </footer>
 
   <canvas id="fireCursorCanvas" aria-hidden="true"></canvas>
 
-  <script src="script.js"></script>
+  <script src="script.js" defer></script>
 </body>
 
 </html>
