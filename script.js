@@ -792,6 +792,8 @@ document.addEventListener('DOMContentLoaded', () => {
       drawPristine();
       fullBurnSince = null;
       awaySince = null;
+      // Let the floater drift again now that it is whole.
+      container.style.animationPlayState = '';
       if (animationId) {
         cancelAnimationFrame(animationId);
         animationId = null;
@@ -833,8 +835,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (over) {
-        // Still there: come back after 3s and burn again.
-        if (now - fullBurnSince >= 3000) doReset();
+        // Still there: stay fully burned. It only comes back once the
+        // pointer has been away for 8s (below), so the reveal is steady
+        // instead of flipping whole<->ribcage while hovering. It can be
+        // burned again by hovering it once it has come back.
       } else if (awaySince !== null) {
         // Gone: the reveal lingers until the pointer has been away for 8s
         // AND at least 3s have passed since the burn finished, whichever
@@ -974,6 +978,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     container.addEventListener('mouseenter', (e) => {
       isHovering = true;
+      // Hold the floater still while it burns: a drifting target makes the
+      // hover unstable and the reveal hard to watch. It resumes on reset.
+      container.style.animationPlayState = 'paused';
 
       const p = pointFromEvent(e);
       if (!p) return;
@@ -1097,7 +1104,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(() => {
       const lp = (typeof lastPointer !== 'undefined' && lastPointer) ? ('ptr=' + Math.round(lastPointer.x) + ',' + Math.round(lastPointer.y)) : 'ptr=none';
       const rows = (window.__burnEffects || []).map((e, i) => '#' + i + ' ' + e.label + ' burns=' + e.burns + ' maxR=' + Math.round(e.maxRadius) + '/' + Math.round(e.maxRad) + ' over=' + e.over + ' awayMs=' + e.awayMs + ' fullMs=' + e.fullMs + ' hover=' + e.hovering);
-      pre.textContent = 'v9 ' + lp + '\n' + rows.join('\n');
+      pre.textContent = 'v10 ' + lp + '\n' + rows.join('\n');
     }, 250);
   })();
 
