@@ -321,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
         canvas.className = 'burn-canvas';
         canvas.setAttribute('aria-hidden', 'true');
         wrap.appendChild(canvas);
-        attachBurnEffect({ canvas, source: img, container: wrap, maskToSource: true, label: 'floater-' + i });
+        attachBurnEffect({ canvas, source: img, container: wrap, maskToSource: true });
       };
       if (img.complete) addFloaterBurn();
       else img.addEventListener('load', addFloaterBurn);
@@ -1030,30 +1030,6 @@ document.addEventListener('DOMContentLoaded', () => {
       lastMouseY = null;
     });
 
-    // Debug hook (temporary): with ?debugburn=1, a live readout shows
-    // every burn effect's state, including the pointer/linger values.
-    (window.__burnEffects = window.__burnEffects || []).push({
-      get burns() { return burns.length; },
-      get maxRadius() { return burns.reduce((m, b) => Math.max(m, b.radius), 0); },
-      get maxRad() { return Math.hypot(canvas.width, canvas.height); },
-      get over() { return pointerOver(); },
-      get awayMs() { return awaySince === null ? -1 : Math.round(performance.now() - awaySince); },
-      get fullMs() { return fullBurnSince === null ? -1 : Math.round(performance.now() - fullBurnSince); },
-      get hovering() { return isHovering; },
-      get label() { return opts.label || canvas.id || canvas.className; },
-      get centerAlpha() {
-        try {
-          const d = ctx.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data;
-          return d[3];
-        } catch (e) { return -1; }
-      },
-      get bigBurn() {
-        if (burns.length === 0) return 'none';
-        const b = burns.reduce((m, x) => (x.radius > m.radius ? x : m), burns[0]);
-        return Math.round(b.x) + ',' + Math.round(b.y) + ' r' + Math.round(b.radius);
-      },
-      get canvasSize() { return canvas.width + 'x' + canvas.height; }
-    });
 
     // Tap: touch users get a burn where they tap, instead of a hover.
     container.addEventListener('click', (e) => {
@@ -1073,7 +1049,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('profilePicContainer');
     const img = document.getElementById('joseph-img');
     if (!canvas || !img || !container) return;
-    attachBurnEffect({ canvas, source: img, container, label: 'portrait' });
+    attachBurnEffect({ canvas, source: img, container });
   })();
 
   // 9b. Any <img class="burnable">: burns away to reveal a scorched copy of
@@ -1107,25 +1083,11 @@ document.addEventListener('DOMContentLoaded', () => {
         canvas,
         source: img,
         container: parent,
-        fit: img.closest('.carousel-track') ? 'contain' : 'cover',
-        label: 'burnable-' + (img.getAttribute('src') || '').split('/').pop()
+        fit: img.closest('.carousel-track') ? 'contain' : 'cover'
       });
     });
   })();
 
-  // Debug readout: ?debugburn=1 shows a live panel of every burn effect.
-  (function initBurnDebug() {
-    if (!new URLSearchParams(location.search).has('debugburn')) return;
-    const pre = document.createElement('pre');
-    pre.id = 'burn-debug';
-    pre.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;background:rgba(0,0,0,0.88);color:#0f0;font:11px monospace;padding:8px;max-width:92vw;max-height:42vh;overflow:auto;pointer-events:none;white-space:pre-wrap;';
-    document.body.appendChild(pre);
-    setInterval(() => {
-      const lp = (typeof lastPointer !== 'undefined' && lastPointer) ? ('ptr=' + Math.round(lastPointer.x) + ',' + Math.round(lastPointer.y)) : 'ptr=none';
-      const rows = (window.__burnEffects || []).map((e, i) => '#' + i + ' ' + e.label + ' burns=' + e.burns + ' maxR=' + Math.round(e.maxRadius) + '/' + Math.round(e.maxRad) + ' over=' + e.over + ' awayMs=' + e.awayMs + ' fullMs=' + e.fullMs + ' hover=' + e.hovering + ' alpha=' + e.centerAlpha + ' big=' + e.bigBurn + ' cv=' + e.canvasSize);
-      pre.textContent = 'v13 ' + lp + '\n' + rows.join('\n');
-    }, 250);
-  })();
 
   // 9c. Passion-project book: burns the cover away to reveal the pages.
   (function initBookBurn() {
@@ -1140,8 +1102,7 @@ document.addEventListener('DOMContentLoaded', () => {
       canvas,
       source: 'static/images/ForeignExchangeInHellCover.png',
       container: book,
-      tint: ['rgba(143,106,58,0.25)', 'rgba(92,67,34,0.35)'],
-      label: 'book'
+      tint: ['rgba(143,106,58,0.25)', 'rgba(92,67,34,0.35)']
     });
   })();
 });
