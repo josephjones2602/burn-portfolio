@@ -277,6 +277,38 @@ nav a.active {
   background: rgba(176, 141, 87, 0.15);
 }
 
+/* Hero buttons with a burn canvas: the button is wrapped so the burn
+   canvas can sit on top as a sibling (the scorched filter must touch
+   only the button, never the canvas). The wrapper carries the button's
+   margins and lifts on hover, so button and canvas move together. */
+.burn-btn-wrap {
+  display: inline-block;
+  position: relative;
+  margin-top: 1.5rem;
+  transition: transform 0.3s ease;
+}
+
+.burn-btn-wrap-ghost {
+  margin-left: 0.75rem;
+}
+
+.burn-btn-wrap:hover {
+  transform: translateY(-2px);
+}
+
+/* The button's own hover lift is disabled inside a wrapper — the wrapper
+   does the lifting instead, so the canvas never drifts off the button. */
+.burn-btn-wrap .resume-btn:hover {
+  transform: none;
+}
+
+@media (max-width: 560px) {
+  .burn-btn-wrap-ghost {
+    margin-left: 0;
+    margin-top: 0.75rem;
+  }
+}
+
 /* ================== SECTION TITLES ================== */
 .section-title {
   text-align: center;
@@ -1206,7 +1238,7 @@ iframe {
   display: block;
   position: relative;
   overflow: hidden;
-  aspect-ratio: 8 / 5;
+  aspect-ratio: 16 / 9;
   background: var(--bg-dark);
 }
 
@@ -1227,7 +1259,7 @@ iframe {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  padding: 1.4rem 1.5rem 1.6rem;
+  padding: 1.1rem 1.4rem 1.3rem;
   flex: 1;
 }
 

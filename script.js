@@ -1126,4 +1126,114 @@ document.addEventListener('DOMContentLoaded', () => {
       tint: ['rgba(143,106,58,0.25)', 'rgba(92,67,34,0.35)']
     });
   })();
+
+  // 9d. Hero buttons ("See the Work" / "Contact Me"): burn like the images.
+  //     A button is not an image, so render its look (background, inset
+  //     border, text) onto an offscreen canvas and use that as the burn
+  //     source. The button itself gets the scorched filter; the burn
+  //     canvas is a sibling inside a positioned wrapper, so the filter
+  //     never touches the canvas. Burns only start on an opaque pixel
+  //     (maskToSource), so the ghost button's empty middle never catches
+  //     fire — same rule as the floating wheats.
+  (function initHeroButtonBurn() {
+    const buttons = document.querySelectorAll('.resume-btn');
+    if (!buttons.length) return;
+
+    function roundedPath(c, x, y, w, h, r) {
+      const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+      c.beginPath();
+      c.moveTo(x + rr, y);
+      c.lineTo(x + w - rr, y);
+      c.arcTo(x + w, y, x + w, y + rr, rr);
+      c.lineTo(x + w, y + h - rr);
+      c.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+      c.lineTo(x + rr, y + h);
+      c.arcTo(x, y + h, x, y + h - rr, rr);
+      c.lineTo(x, y + rr);
+      c.arcTo(x, y, x + rr, y, rr);
+      c.closePath();
+    }
+
+    // The ghost button's "border" is an inset box-shadow, not a border.
+    // Pull its spread and colour out of the computed box-shadow.
+    function insetShadow(cs) {
+      const bs = cs.boxShadow;
+      if (!bs || bs === 'none' || bs.indexOf('inset') === -1) return null;
+      const color = (bs.match(/rgba?\([^)]+\)/) || [])[0];
+      const nums = bs.replace(/rgba?\([^)]+\)/g, '').replace(/inset/g, '').trim().split(/\s+/).map(Number);
+      const spread = nums.length >= 4 ? nums[3] : 0;
+      if (!color || !spread) return null;
+      return { color, spread };
+    }
+
+    function drawButton(btn, off) {
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      const w = Math.max(1, Math.floor(btn.offsetWidth * dpr));
+      const h = Math.max(1, Math.floor(btn.offsetHeight * dpr));
+      if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+      const c = off.getContext('2d');
+      const cs = getComputedStyle(btn);
+      c.clearRect(0, 0, w, h);
+      const r = (parseFloat(cs.borderRadius) || 0) * dpr;
+      const bg = cs.backgroundColor;
+      if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+        roundedPath(c, 0, 0, w, h, r);
+        c.fillStyle = bg;
+        c.fill();
+      }
+      const sh = insetShadow(cs);
+      if (sh) {
+        const s = sh.spread * dpr;
+        roundedPath(c, s / 2, s / 2, w - s, h - s, Math.max(0, r - s / 2));
+        c.strokeStyle = sh.color;
+        c.lineWidth = s;
+        c.stroke();
+      }
+      c.font = [cs.fontStyle, cs.fontVariant, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');
+      c.fillStyle = cs.color;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(btn.textContent.trim(), w / 2, h / 2);
+    }
+
+    buttons.forEach(btn => {
+      if (btn.dataset.burnInit) return;
+      btn.dataset.burnInit = '1';
+
+      // Wrapper carries the button's margins and the hover lift, so the
+      // burn canvas (a sibling inside it) never drifts off the button.
+      const wrap = document.createElement('span');
+      wrap.className = 'burn-btn-wrap' + (btn.classList.contains('resume-btn-ghost') ? ' burn-btn-wrap-ghost' : '');
+      btn.parentNode.insertBefore(wrap, btn);
+      wrap.appendChild(btn);
+      btn.style.margin = '0';
+      btn.classList.add('burn-under-scorched');
+
+      const canvas = document.createElement('canvas');
+      canvas.className = 'burn-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      wrap.appendChild(canvas);
+
+      const off = document.createElement('canvas');
+      const img = new Image();
+      let effect = null;
+      function render() {
+        drawButton(btn, off);
+        img.src = off.toDataURL();
+      }
+      img.addEventListener('load', () => { if (effect) effect.resizeCanvas(); });
+      render();
+      effect = attachBurnEffect({ canvas, source: img, container: wrap, maskToSource: true });
+
+      // Re-render when the look can change: window size, or the hover
+      // background (ember-dark / translucent gold on the ghost).
+      let rt = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(rt);
+        rt = setTimeout(render, 150);
+      });
+      btn.addEventListener('mouseenter', render);
+      btn.addEventListener('mouseleave', render);
+    });
+  })();
 });
