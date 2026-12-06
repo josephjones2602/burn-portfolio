@@ -717,6 +717,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (isFullyBurned) {
         ctx.globalCompositeOperation = 'destination-out';
+        // Opaque fill: destination-out erases in proportion to the source
+        // alpha, so a leftover gradient fillStyle (transparent at the
+        // burn centre) would leave the wheat solid. Force it opaque.
+        ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         return;
       }
@@ -756,6 +760,9 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       ctx.globalCompositeOperation = 'destination-out';
+      // Opaque fill, same reason as above: a leftover spark colour
+      // (alpha 0.8) would only partly erase the hole.
+      ctx.fillStyle = '#000';
       burns.forEach(b => {
         if (b.radius <= 0) return;
         buildJaggedPath(ctx, b, 0);
@@ -1116,7 +1123,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(() => {
       const lp = (typeof lastPointer !== 'undefined' && lastPointer) ? ('ptr=' + Math.round(lastPointer.x) + ',' + Math.round(lastPointer.y)) : 'ptr=none';
       const rows = (window.__burnEffects || []).map((e, i) => '#' + i + ' ' + e.label + ' burns=' + e.burns + ' maxR=' + Math.round(e.maxRadius) + '/' + Math.round(e.maxRad) + ' over=' + e.over + ' awayMs=' + e.awayMs + ' fullMs=' + e.fullMs + ' hover=' + e.hovering + ' alpha=' + e.centerAlpha + ' big=' + e.bigBurn + ' cv=' + e.canvasSize);
-      pre.textContent = 'v12 ' + lp + '\n' + rows.join('\n');
+      pre.textContent = 'v13 ' + lp + '\n' + rows.join('\n');
     }, 250);
   })();
 
