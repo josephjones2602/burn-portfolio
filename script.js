@@ -574,6 +574,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!window.isFireCursorActive) return;
 
       window.isFireCursorActive = false;
+      // The hydrant put the fire out: every picture goes back to
+      // unburned at once, and nothing can catch fire again until the
+      // fire is turned back on.
+      if (window.resetAllBurns) window.resetAllBurns();
       running = false;
 
       if (onResize) window.removeEventListener('resize', onResize);
@@ -615,14 +619,29 @@ document.addEventListener('DOMContentLoaded', () => {
   //    Mini Wheats. A canvas draws the image on top; hovering (or tapping)
   //    burns jagged ember holes in it, revealing whatever is underneath —
   //    the skeleton portrait, a scorched copy of the same image, or the
-  //    book's pages. Fully burned, it rests, then the image returns after 3s.
-  //    Deliberately NOT gated on the fire cursor: the burn is the signature
-  //    interaction and must work on any desktop with a mouse, even on a
-  //    touchscreen laptop or after the hydrant puts the cursor fire out.
+  //    book's pages. Fully burned, it rests, then the image comes back after
+  //    about 2.7s (a third of the old 8s linger).
+  //    Gated on the fire cursor: nothing catches fire while the cursor is
+  //    not on fire, and turning the fire off with the hydrant resets every
+  //    picture to unburned at once. A touch-only device has no cursor to be
+  //    on fire, so taps can still burn there.
   // Last known pointer position on the page (client coords), updated on
   // every pointer move/down. See pointerOver() in attachBurnEffect.
   let lastPointer = null;
   let lastPointerMoveTime = null;
+
+  // Every burn effect registers its reset here, so turning the fire off
+  // (hydrant) can put every picture back to unburned at once.
+  const burnResetFns = [];
+  window.resetAllBurns = () => { burnResetFns.forEach(fn => fn()); };
+
+  // A touch-only device has no cursor to be on fire, so taps can still
+  // burn there; on a desktop the fire cursor must be on for anything
+  // to catch fire.
+  const isTouchOnly = window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches;
+  function burnAllowed() {
+    return window.isFireCursorActive === true || isTouchOnly;
+  }
   const trackPointer = (e) => {
     lastPointer = { x: e.clientX, y: e.clientY };
     lastPointerMoveTime = performance.now();
@@ -794,17 +813,23 @@ document.addEventListener('DOMContentLoaded', () => {
       return p.x >= 0 && p.x <= canvas.width && p.y >= 0 && p.y <= canvas.height;
     }
 
-    function doReset() {
+    // Reset this picture to unburned, with no respawn: used when the
+    // hydrant puts the fire out. A floater resumes drifting.
+    function resetEffect() {
       burns = [];
       drawPristine();
       fullBurnSince = null;
       awaySince = null;
-      // Let the floater drift again now that it is whole.
       container.style.animationPlayState = '';
       if (animationId) {
         cancelAnimationFrame(animationId);
         animationId = null;
       }
+    }
+    burnResetFns.push(resetEffect);
+
+    function doReset() {
+      resetEffect();
       if (pointerOver() && lastMouseX !== null && lastMouseY !== null) {
         spawnBurn(lastMouseX, lastMouseY);
       }
@@ -843,14 +868,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (over) {
         // Still there: stay fully burned. It only comes back once the
-        // pointer has been away for 8s (below), so the reveal is steady
-        // instead of flipping whole<->ribcage while hovering. It can be
-        // burned again by hovering it once it has come back.
+        // pointer has been away for about 2.7s (below), so the reveal is
+        // steady instead of flipping whole<->ribcage while hovering. It
+        // can be burned again by hovering it once it has come back.
       } else if (awaySince !== null) {
-        // Gone: the reveal lingers until the pointer has been away for 8s
-        // AND at least 3s have passed since the burn finished, whichever
-        // is later.
-        if (now - awaySince >= 8000 && now - fullBurnSince >= 3000) doReset();
+        // Gone: the reveal lingers until the pointer has been away for
+        // about 2.7s (a third of the old 8s) AND at least 1s has passed
+        // since the burn finished, whichever is later.
+        if (now - awaySince >= 8000 / 3 && now - fullBurnSince >= 3000 / 3) doReset();
       }
     }
 
@@ -917,23 +942,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function spawnBurn(mx, my) {
-      if (mx < 0 || my < 0 || mx > canvas.width || my > canvas.height) {
-        if (!opts.maskToSource) return;
-        mx = canvas.width / 2;
-        my = canvas.height / 2;
-      }
+      // Nothing catches fire while the cursor is not on fire (the hydrant
+      // put it out). Touch-only devices have no cursor, so taps burn there.
+      if (!burnAllowed()) return;
+      if (mx < 0 || my < 0 || mx > canvas.width || my > canvas.height) return;
       if (opts.maskToSource) {
         if (!maskAlpha) return;
         const ix = Math.floor(mx), iy = Math.floor(my);
-        if (maskAlpha[(iy * canvas.width + ix) * 4 + 3] < 40) {
-          // The point missed the wheat (transparent corner of a small,
-          // drifting, rotating floater). Burn from its centre instead of
-          // silently doing nothing — a hover on the wheat must burn it.
-          mx = canvas.width / 2;
-          my = canvas.height / 2;
-          const cx = Math.floor(mx), cy = Math.floor(my);
-          if (maskAlpha[(cy * canvas.width + cx) * 4 + 3] < 40) return;
-        }
+        // Only burn where the fire actually is: if the pointer is on a
+        // transparent part of the floater (not on the wheat itself), no
+        // burn starts here. No falling back to the wheat's centre.
+        if (maskAlpha[(iy * canvas.width + ix) * 4 + 3] < 40) return;
       }
       const speeds = Array.from({ length: 16 }, () => 0.7 + Math.random() * 0.6);
       burns.push({ x: mx, y: my, radius: 0, startTime: performance.now(), speeds });
@@ -987,7 +1006,9 @@ document.addEventListener('DOMContentLoaded', () => {
       isHovering = true;
       // Hold the floater still while it burns: a drifting target makes the
       // hover unstable and the reveal hard to watch. It resumes on reset.
-      container.style.animationPlayState = 'paused';
+      // Only when a burn can actually start — with the fire off, the
+      // wheat just keeps drifting.
+      if (burnAllowed()) container.style.animationPlayState = 'paused';
 
       const p = pointFromEvent(e);
       if (!p) return;
@@ -1022,9 +1043,9 @@ document.addEventListener('DOMContentLoaded', () => {
     container.addEventListener('mouseleave', () => {
       // Do not reset here: a burn that has started keeps burning all the way
       // through on its own, and the picture only comes back once it has
-      // been fully burned AND the pointer has been away for 8s (checkReset
-      // measures that from the pointer's own position, since a drifting
-      // wheat can fire mouseleave while the user is still hovering).
+      // been fully burned AND the pointer has been away for about 2.7s
+      // (checkReset measures that from the pointer's own position, since a
+      // drifting wheat can fire mouseleave while the user is still hovering).
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
