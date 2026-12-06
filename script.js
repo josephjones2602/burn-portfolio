@@ -1033,7 +1033,13 @@ document.addEventListener('DOMContentLoaded', () => {
       get awayMs() { return awaySince === null ? -1 : Math.round(performance.now() - awaySince); },
       get fullMs() { return fullBurnSince === null ? -1 : Math.round(performance.now() - fullBurnSince); },
       get hovering() { return isHovering; },
-      get label() { return opts.label || canvas.id || canvas.className; }
+      get label() { return opts.label || canvas.id || canvas.className; },
+      get centerAlpha() {
+        try {
+          const d = ctx.getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1).data;
+          return d[3];
+        } catch (e) { return -1; }
+      }
     });
 
     // Tap: touch users get a burn where they tap, instead of a hover.
@@ -1103,8 +1109,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.appendChild(pre);
     setInterval(() => {
       const lp = (typeof lastPointer !== 'undefined' && lastPointer) ? ('ptr=' + Math.round(lastPointer.x) + ',' + Math.round(lastPointer.y)) : 'ptr=none';
-      const rows = (window.__burnEffects || []).map((e, i) => '#' + i + ' ' + e.label + ' burns=' + e.burns + ' maxR=' + Math.round(e.maxRadius) + '/' + Math.round(e.maxRad) + ' over=' + e.over + ' awayMs=' + e.awayMs + ' fullMs=' + e.fullMs + ' hover=' + e.hovering);
-      pre.textContent = 'v10 ' + lp + '\n' + rows.join('\n');
+      const rows = (window.__burnEffects || []).map((e, i) => '#' + i + ' ' + e.label + ' burns=' + e.burns + ' maxR=' + Math.round(e.maxRadius) + '/' + Math.round(e.maxRad) + ' over=' + e.over + ' awayMs=' + e.awayMs + ' fullMs=' + e.fullMs + ' hover=' + e.hovering + ' alpha=' + e.centerAlpha);
+      pre.textContent = 'v11 ' + lp + '\n' + rows.join('\n');
     }, 250);
   })();
 
