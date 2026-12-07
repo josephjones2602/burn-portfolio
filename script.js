@@ -659,6 +659,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const ctx = canvas.getContext('2d');
     let animationId = null;
+    let lastFrameTime = null;
     let isHovering = false;
     let burns = [];
     let fullBurnSince = null;
@@ -820,6 +821,7 @@ document.addEventListener('DOMContentLoaded', () => {
       drawPristine();
       fullBurnSince = null;
       awaySince = null;
+      lastFrameTime = null;
       container.style.animationPlayState = '';
       if (animationId) {
         cancelAnimationFrame(animationId);
@@ -841,17 +843,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const anyActive = burns.some(b => b.radius < maxRad);
       const now = performance.now();
 
-      if (anyActive) {
-        fullBurnSince = null;
-        return;
-      }
-      if (fullBurnSince === null) fullBurnSince = now;
-
       // Did the pointer itself move since the last frame? A drifting wheat
       // sliding away from under a STILL pointer must not start the away
       // clock — the user has not left, the wheat has. Only the pointer's
       // own movement away (or a very long stillness, as a fallback against
-      // a stuck ribcage) starts it.
+      // a stuck ribcage) starts it. Tracked even while the burn is still
+      // growing, so the safety net below can fire.
       const moved = lastPointer !== null &&
         (prevPointerX === null || lastPointer.x !== prevPointerX || lastPointer.y !== prevPointerY);
       if (lastPointer !== null) {
@@ -866,16 +863,30 @@ document.addEventListener('DOMContentLoaded', () => {
         if (moved || stillLong) awaySince = now;
       }
 
+      // Safety net: if the pointer has been away for a long time and the
+      // burn still has not reset (a stuck burn), force it back so the
+      // picture never stays scorched.
+      if (!over && awaySince !== null && now - awaySince >= 12000) {
+        doReset();
+        return;
+      }
+
+      if (anyActive) {
+        fullBurnSince = null;
+        return;
+      }
+      if (fullBurnSince === null) fullBurnSince = now;
+
       if (over) {
         // Still there: stay fully burned. It only comes back once the
-        // pointer has been away for about 2.7s (below), so the reveal is
+        // pointer has been away for about 0.67s (below), so the reveal is
         // steady instead of flipping whole<->ribcage while hovering. It
         // can be burned again by hovering it once it has come back.
       } else if (awaySince !== null) {
         // Gone: the reveal lingers until the pointer has been away for
-        // about 2.7s (a third of the old 8s) AND at least 1s has passed
-        // since the burn finished, whichever is later.
-        if (now - awaySince >= 8000 / 3 && now - fullBurnSince >= 3000 / 3) doReset();
+        // about 0.67s (a quarter of the old 2.7s) AND at least 0.25s has
+        // passed since the burn finished, whichever is later.
+        if (now - awaySince >= 8000 / 12 && now - fullBurnSince >= 3000 / 12) doReset();
       }
     }
 
@@ -897,21 +908,30 @@ document.addEventListener('DOMContentLoaded', () => {
       return Math.atan2(parts[1], parts[0]);
     }
 
-    function animate() {
+    function animate(now) {
       if (burns.length === 0) {
         animationId = null;
+        lastFrameTime = null;
         return;
       }
+      if (typeof now !== 'number') now = performance.now();
+
+      // Frame delta, clamped so a backgrounded tab does not jump the
+      // burn forward in one frame.
+      const dt = lastFrameTime === null ? 0 : Math.min(50, Math.max(0, now - lastFrameTime));
+      lastFrameTime = now;
 
       const maxRad = Math.hypot(canvas.width, canvas.height);
       const lw = layoutWidth();
       const domToCanvasScale = lw > 0 ? canvas.width / lw : 1;
-      const pixelsPerMs = (80 * domToCanvasScale) / 3000;
-      const now = performance.now();
+      // The burn grows slowly while the pointer is on it, and 4x faster
+      // once the pointer has left, so the picture finishes burning and
+      // comes back in about a quarter of the old time.
+      const speedMult = pointerOver() ? 1 : 4;
+      const pixelsPerMs = (80 * domToCanvasScale * speedMult) / 3000;
 
       burns.forEach(b => {
-        const elapsed = now - b.startTime;
-        b.radius = Math.min(maxRad, Math.max(0, elapsed * pixelsPerMs));
+        b.radius = Math.min(maxRad, b.radius + dt * pixelsPerMs);
       });
 
       drawBurn();
@@ -919,6 +939,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (burns.length === 0) {
         animationId = null;
+        lastFrameTime = null;
         return;
       }
 
@@ -955,7 +976,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (maskAlpha[(iy * canvas.width + ix) * 4 + 3] < 40) return;
       }
       const speeds = Array.from({ length: 16 }, () => 0.7 + Math.random() * 0.6);
-      burns.push({ x: mx, y: my, radius: 0, startTime: performance.now(), speeds });
+      burns.push({ x: mx, y: my, radius: 0, speeds });
       if (!animationId) animationId = requestAnimationFrame(animate);
     }
 
@@ -1017,12 +1038,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       spawnBurn(lastMouseX, lastMouseY);
 
-      const lw = layoutWidth();
-      const pixelsPerMs = (80 * (canvas.width / Math.max(1, lw))) / 3000;
-      const now = performance.now();
-      burns.forEach(b => {
-        b.startTime = now - (b.radius / pixelsPerMs);
-      });
       // Keep the loop alive whenever there are burns to grow.
       if (burns.length > 0 && !animationId) animationId = requestAnimationFrame(animate);
     });
@@ -1042,10 +1057,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     container.addEventListener('mouseleave', () => {
       // Do not reset here: a burn that has started keeps burning all the way
-      // through on its own, and the picture only comes back once it has
-      // been fully burned AND the pointer has been away for about 2.7s
-      // (checkReset measures that from the pointer's own position, since a
-      // drifting wheat can fire mouseleave while the user is still hovering).
+      // through on its own (4x faster once the pointer is away), and the
+      // picture only comes back once it has been fully burned AND the
+      // pointer has been away for about 0.67s (checkReset measures that
+      // from the pointer's own position, since a drifting wheat can fire
+      // mouseleave while the user is still hovering).
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
@@ -1166,7 +1182,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return { color, spread };
     }
 
-    function drawButton(btn, off) {
+    function drawButton(btn, off, textColor) {
       const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       const w = Math.max(1, Math.floor(btn.offsetWidth * dpr));
       const h = Math.max(1, Math.floor(btn.offsetHeight * dpr));
@@ -1190,7 +1206,7 @@ document.addEventListener('DOMContentLoaded', () => {
         c.stroke();
       }
       c.font = [cs.fontStyle, cs.fontVariant, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');
-      c.fillStyle = cs.color;
+      c.fillStyle = textColor;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillText(btn.textContent.trim(), w / 2, h / 2);
@@ -1208,6 +1224,11 @@ document.addEventListener('DOMContentLoaded', () => {
       wrap.appendChild(btn);
       btn.style.margin = '0';
       btn.classList.add('burn-under-scorched');
+      // The canvas draws the button's text; the button's own text is
+      // hidden so the two never overlap into a blurry double layer.
+      // Stored first, because the canvas needs the real colour.
+      const textColor = getComputedStyle(btn).color;
+      btn.style.color = 'transparent';
 
       const canvas = document.createElement('canvas');
       canvas.className = 'burn-canvas';
@@ -1218,7 +1239,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const img = new Image();
       let effect = null;
       function render() {
-        drawButton(btn, off);
+        drawButton(btn, off, textColor);
         img.src = off.toDataURL();
       }
       img.addEventListener('load', () => { if (effect) effect.resizeCanvas(); });
