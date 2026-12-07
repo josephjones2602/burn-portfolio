@@ -1255,51 +1255,6 @@ iframe {
   transform: scale(1.06);
 }
 
-.campaign-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 1.1rem 1.4rem 1.3rem;
-  flex: 1;
-}
-
-.campaign-kicker {
-  color: var(--accent);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.campaign-name {
-  font-family: 'Playfair Display', serif;
-  font-size: 1.45rem;
-  line-height: 1.2;
-}
-
-.campaign-desc {
-  color: var(--text-muted);
-  font-size: 0.92rem;
-  line-height: 1.55;
-  flex: 1;
-}
-
-.campaign-cta {
-  margin-top: 0.75rem;
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 0.92rem;
-}
-
-.campaign-cta span {
-  display: inline-block;
-  transition: transform 0.3s ease;
-}
-
-.campaign-card:hover .campaign-cta span {
-  transform: translateX(5px);
-}
-
 .campaigns-more {
   text-align: center;
   margin-top: 2.5rem;
