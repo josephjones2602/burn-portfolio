@@ -660,6 +660,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     let animationId = null;
     let lastFrameTime = null;
+    let leaveTimer = null;
     let isHovering = false;
     let burns = [];
     let fullBurnSince = null;
@@ -822,6 +823,7 @@ document.addEventListener('DOMContentLoaded', () => {
       fullBurnSince = null;
       awaySince = null;
       lastFrameTime = null;
+      if (leaveTimer !== null) { clearTimeout(leaveTimer); leaveTimer = null; }
       container.style.animationPlayState = '';
       if (animationId) {
         cancelAnimationFrame(animationId);
@@ -1025,6 +1027,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     container.addEventListener('mouseenter', (e) => {
       isHovering = true;
+      // A re-enter cancels any pending forced reset from an earlier leave.
+      if (leaveTimer !== null) { clearTimeout(leaveTimer); leaveTimer = null; }
       // Hold the floater still while it burns: a drifting target makes the
       // hover unstable and the reveal hard to watch. It resumes on reset.
       // Only when a burn can actually start — with the fire off, the
@@ -1065,6 +1069,15 @@ document.addEventListener('DOMContentLoaded', () => {
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
+      // Backup that runs outside the animation loop: if the picture has
+      // not come back on its own 8s after the pointer left (a stalled
+      // loop left a faint spot behind), force it back — but only if the
+      // pointer is genuinely not over the picture now.
+      if (leaveTimer !== null) clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(() => {
+        leaveTimer = null;
+        if (burns.length > 0 && !container.matches(':hover')) doReset();
+      }, 8000);
     });
 
 
