@@ -256,6 +256,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (swipeStartX === null) return;
         if (Math.abs(e.clientX - swipeStartX) > 8) phoneViewport.classList.add('dragging');
       });
+      // NOTE: pointerup/cancel listen on window, not the viewport — a swipe
+      // often ends outside the phone (past the edge, or on an arrow), and
+      // releasing there used to drop the swipe entirely.
       const endSwipe = (e) => {
         if (swipeStartX === null) return;
         const dx = e.clientX - swipeStartX;
@@ -263,8 +266,8 @@ document.addEventListener('DOMContentLoaded', () => {
         phoneViewport.classList.remove('dragging');
         if (Math.abs(dx) > 50) goPhone(phoneIndex + (dx < 0 ? 1 : -1));
       };
-      phoneViewport.addEventListener('pointerup', endSwipe);
-      phoneViewport.addEventListener('pointercancel', () => {
+      window.addEventListener('pointerup', endSwipe);
+      window.addEventListener('pointercancel', () => {
         swipeStartX = null;
         phoneViewport.classList.remove('dragging');
       });

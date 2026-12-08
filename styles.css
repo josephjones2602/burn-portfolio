@@ -842,7 +842,7 @@ footer.site-footer {
 
 /* PHONE MOCKUP — social feed on a phone, for the Arm & Hammer ads */
 .phone-section {
-  margin-top: 5rem;
+  margin-top: 3rem;
 }
 
 .phone-carousel-wrapper {
@@ -852,16 +852,16 @@ footer.site-footer {
 }
 
 .phone {
-  width: 360px;
-  height: 780px;
+  width: 330px;
+  height: 730px;
   margin: 0 auto;
-  border-radius: 48px;
+  border-radius: 44px;
   background: linear-gradient(145deg, #111, #2a2a2a);
   box-shadow:
     0 30px 70px rgba(0, 0, 0, 0.7),
     inset 0 0 0 2px rgba(255, 255, 255, 0.05);
   position: relative;
-  padding: 14px;
+  padding: 12px;
 }
 
 .phone:focus-visible {
@@ -871,11 +871,11 @@ footer.site-footer {
 
 .phone-notch {
   position: absolute;
-  top: 12px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  width: 120px;
-  height: 22px;
+  width: 110px;
+  height: 20px;
   background: #000;
   border-radius: 0 0 14px 14px;
   z-index: 6;
@@ -885,7 +885,7 @@ footer.site-footer {
   width: 100%;
   height: 100%;
   background: #000;
-  border-radius: 34px;
+  border-radius: 32px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -894,7 +894,7 @@ footer.site-footer {
 }
 
 .phone-status {
-  flex: 0 0 22px;
+  flex: 0 0 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -910,7 +910,7 @@ footer.site-footer {
 }
 
 .post-header {
-  flex: 0 0 46px;
+  flex: 0 0 42px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -989,7 +989,7 @@ footer.site-footer {
 }
 
 .post-actions {
-  flex: 0 0 48px;
+  flex: 0 0 44px;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1045,7 +1045,7 @@ footer.site-footer {
 }
 
 .post-likes {
-  flex: 0 0 20px;
+  flex: 0 0 18px;
   margin: 0;
   padding: 0 12px;
   font-size: 0.82rem;
@@ -1055,8 +1055,8 @@ footer.site-footer {
 
 .post-caption {
   margin: 0;
-  padding: 2px 12px 12px;
-  font-size: 0.82rem;
+  padding: 2px 12px 10px;
+  font-size: 0.78rem;
   line-height: 1.35;
   text-align: left;
 }
@@ -1127,6 +1127,43 @@ footer.site-footer {
   text-align: center;
   color: var(--text-muted);
   font-size: 0.95rem;
+}
+
+/* PRINT EXECUTIONS (Babbel) — posters in a row, email ad full-width below */
+.print-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.print-ad {
+  position: relative;
+}
+
+.print-ad img,
+.print-wide img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.print-wide {
+  position: relative;
+  max-width: 860px;
+  margin: 2.5rem auto 0;
+}
+
+.print-wide.tall {
+  max-width: 560px;
+}
+
+@media (max-width: 700px) {
+  .print-gallery {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+  }
 }
 
 .audio-player {
