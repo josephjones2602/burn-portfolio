@@ -834,7 +834,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function doReset() {
       resetEffect();
-      if (pointerOver() && lastMouseX !== null && lastMouseY !== null) {
+      // Only re-burn if the pointer is genuinely over the picture right
+      // now (the browser's own :hover), not just because the tracked
+      // pointer position is stale — otherwise a forced reset can
+      // immediately respawn a small burn at the last mouse point that
+      // never grows or clears, leaving a faint spot behind.
+      if (container.matches(':hover') && lastMouseX !== null && lastMouseY !== null) {
         spawnBurn(lastMouseX, lastMouseY);
       }
     }
@@ -926,11 +931,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const maxRad = Math.hypot(canvas.width, canvas.height);
       const lw = layoutWidth();
       const domToCanvasScale = lw > 0 ? canvas.width / lw : 1;
-      // The burn grows slowly while the pointer is on it, and 4x faster
-      // once the pointer has left, so the picture finishes burning and
-      // comes back in about a quarter of the old time.
-      const speedMult = pointerOver() ? 1 : 4;
-      const pixelsPerMs = (80 * domToCanvasScale * speedMult) / 3000;
+      // The burn grows at its original slow pace, 80 DOM px per 3s,
+      // whether the pointer is on the picture or has left it.
+      const pixelsPerMs = (80 * domToCanvasScale) / 3000;
 
       burns.forEach(b => {
         b.radius = Math.min(maxRad, b.radius + dt * pixelsPerMs);
@@ -1061,23 +1064,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     container.addEventListener('mouseleave', () => {
       // Do not reset here: a burn that has started keeps burning all the way
-      // through on its own (4x faster once the pointer is away), and the
-      // picture only comes back once it has been fully burned AND the
-      // pointer has been away for about 0.67s (checkReset measures that
-      // from the pointer's own position, since a drifting wheat can fire
-      // mouseleave while the user is still hovering).
+      // through on its own at its usual slow pace, and the picture only
+      // comes back once it has been fully burned AND the pointer has been
+      // away for about 0.67s (checkReset measures that from the pointer's
+      // own position, since a drifting wheat can fire mouseleave while the
+      // user is still hovering). A separate timer below forces it back
+      // after 7s away even if the burn never finished, so the comeback
+      // stays about a quarter of the old time.
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
       // Backup that runs outside the animation loop: if the picture has
-      // not come back on its own 8s after the pointer left (a stalled
+      // not come back on its own 7s after the pointer left (a stalled
       // loop left a faint spot behind), force it back — but only if the
-      // pointer is genuinely not over the picture now.
+      // pointer is genuinely not over the picture now. Seven seconds is
+      // about a quarter of the old ~28s comeback.
       if (leaveTimer !== null) clearTimeout(leaveTimer);
       leaveTimer = setTimeout(() => {
         leaveTimer = null;
         if (burns.length > 0 && !container.matches(':hover')) doReset();
-      }, 8000);
+      }, 7000);
     });
 
 
