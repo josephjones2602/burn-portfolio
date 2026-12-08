@@ -222,7 +222,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const phoneLikes = document.getElementById('phoneLikes');
   const phoneShareBtn = document.querySelector('.story-share');
   const copyToast = document.getElementById('copyToast');
-  if (phoneTrack && phonePrev && phoneNext) {
+  // NOTE: only runs on the Arm & Hammer page — the global selectors above
+  // would otherwise also match the Husqvarna phone on its own page.
+  if (phoneViewport && phoneTrack && phonePrev && phoneNext) {
     const phoneSlides = Array.from(phoneTrack.children);
     const phoneCaptions = [
       'Remember the bacon, not the grease.',
@@ -247,6 +249,9 @@ document.addEventListener('DOMContentLoaded', () => {
     phoneDots.forEach((d) => d.addEventListener('click', () => goPhone(Number(d.dataset.i))));
     // swipe: drag the image area left / right (a plain click still burns)
     if (phoneViewport) {
+      // never let the browser start a native drag on the ad images — a native
+      // drag swallows the pointerup the swipe needs to finish.
+      phoneViewport.addEventListener('dragstart', (e) => e.preventDefault());
       let swipeStartX = null;
       phoneViewport.addEventListener('pointerdown', (e) => {
         swipeStartX = e.clientX;
@@ -300,6 +305,120 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
     updatePhoneCarousel();
+  }
+
+  // 4b. Phone Carousel — Husqvarna videos (same pattern as A&H, plus video play/pause)
+  const hqViewport = document.getElementById('hqViewport');
+  const hqTrack = hqViewport ? hqViewport.querySelector('.phone-carousel-track') : null;
+  const hqWrapper = document.getElementById('hqWrapper');
+  const hqPhoneEl = document.getElementById('hqPhone');
+  const hqPrev = hqWrapper ? hqWrapper.querySelector('.phone-arrow.prev') : null;
+  const hqNext = hqWrapper ? hqWrapper.querySelector('.phone-arrow.next') : null;
+  const hqDots = hqPhoneEl ? Array.from(hqPhoneEl.querySelectorAll('.phone-dot')) : [];
+  const hqCaption = document.getElementById('hqCaption');
+  const hqLikeBtn = hqPhoneEl ? hqPhoneEl.querySelector('.story-like') : null;
+  const hqLikes = document.getElementById('hqLikes');
+  const hqShareBtn = hqPhoneEl ? hqPhoneEl.querySelector('.story-share') : null;
+  const hqCopyToast = document.getElementById('hqCopyToast');
+  if (hqViewport && hqTrack && hqPrev && hqNext) {
+    const hqSlides = Array.from(hqTrack.children);
+    const hqCaptions = [
+      'Make it quick.',
+      'Make it quick. Longer cut.'
+    ];
+    let hqIndex = 0;
+    const hqVideos = hqSlides.map((slide) => slide.querySelector('.phone-video'));
+    const stopAllVideos = () => {
+      hqVideos.forEach((v, i) => {
+        if (!v) return;
+        v.pause();
+        v.currentTime = 0;
+        hqSlides[i].classList.remove('playing', 'paused');
+      });
+    };
+    const updateHqCarousel = () => {
+      hqTrack.style.transform = `translateX(-${hqIndex * 100}%)`;
+      hqDots.forEach((d, i) => d.classList.toggle('active', i === hqIndex));
+      if (hqCaption) hqCaption.textContent = hqCaptions[hqIndex] || '';
+    };
+    const goHq = (i) => {
+      stopAllVideos();
+      hqIndex = (i + hqSlides.length) % hqSlides.length;
+      updateHqCarousel();
+    };
+    hqPrev.addEventListener('click', () => goHq(hqIndex - 1));
+    hqNext.addEventListener('click', () => goHq(hqIndex + 1));
+    hqDots.forEach((d) => d.addEventListener('click', () => goHq(Number(d.dataset.i))));
+    // swipe: same pattern as A&H (window pointerup so releasing outside the phone still counts)
+    hqViewport.addEventListener('dragstart', (e) => e.preventDefault());
+    let hqSwipeStartX = null;
+    hqViewport.addEventListener('pointerdown', (e) => {
+      hqSwipeStartX = e.clientX;
+      hqViewport.classList.add('dragging');
+    });
+    hqViewport.addEventListener('pointermove', (e) => {
+      if (hqSwipeStartX === null) return;
+      if (Math.abs(e.clientX - hqSwipeStartX) > 8) hqViewport.classList.add('dragging');
+    });
+    const endHqSwipe = (e) => {
+      if (hqSwipeStartX === null) return;
+      const dx = e.clientX - hqSwipeStartX;
+      hqSwipeStartX = null;
+      hqViewport.classList.remove('dragging');
+      if (Math.abs(dx) > 50) goHq(hqIndex + (dx < 0 ? 1 : -1));
+    };
+    window.addEventListener('pointerup', endHqSwipe);
+    window.addEventListener('pointercancel', () => {
+      hqSwipeStartX = null;
+      hqViewport.classList.remove('dragging');
+    });
+    // keyboard arrows when the phone has focus
+    if (hqPhoneEl) {
+      hqPhoneEl.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); goHq(hqIndex - 1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); goHq(hqIndex + 1); }
+      });
+    }
+    // video play / pause: poster burns, video plays once started
+    hqSlides.forEach((slide, i) => {
+      const video = hqVideos[i];
+      const playBtn = slide.querySelector('.video-play-btn');
+      if (!video) return;
+      video.addEventListener('play', () => {
+        slide.classList.add('playing');
+        slide.classList.remove('paused');
+      });
+      video.addEventListener('pause', () => {
+        slide.classList.remove('playing');
+        slide.classList.add('paused');
+      });
+      if (playBtn) playBtn.addEventListener('click', () => video.play());
+      video.addEventListener('click', () => {
+        if (video.paused) video.play();
+        else video.pause();
+      });
+    });
+    // like toggle
+    if (hqLikeBtn && hqLikes) {
+      let hqLiked = false;
+      hqLikeBtn.addEventListener('click', () => {
+        hqLiked = !hqLiked;
+        hqLikeBtn.classList.toggle('liked', hqLiked);
+        hqLikeBtn.setAttribute('aria-pressed', String(hqLiked));
+        hqLikes.textContent = hqLiked ? '2,319 likes' : '2,318 likes';
+      });
+    }
+    // share copies the page link
+    if (hqShareBtn && hqCopyToast) {
+      let hqToastTimer = null;
+      hqShareBtn.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(window.location.href); } catch (err) { /* clipboard unavailable */ }
+        hqCopyToast.classList.add('show');
+        clearTimeout(hqToastTimer);
+        hqToastTimer = setTimeout(() => hqCopyToast.classList.remove('show'), 1600);
+      });
+    }
+    updateHqCarousel();
   }
 
   // 5. Filing Cabinet (Hover + Mobile Click support)
