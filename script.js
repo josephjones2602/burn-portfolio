@@ -499,10 +499,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Idle pause: a full-screen canvas running at 60fps while nobody moves
     // the mouse is pure battery/CPU burn. Stop after 2.5s idle, resume on move.
+    // Clear the canvas when going idle: otherwise the singe marks drawn
+    // at the last hover point freeze on screen and never fade, leaving a
+    // faint grey spot behind even after the picture itself has healed.
     let idleTimer = null;
     function armIdleTimer() {
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => { running = false; cancelAnimationFrame(rafId); }, 2500);
+      idleTimer = setTimeout(() => {
+        running = false;
+        cancelAnimationFrame(rafId);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        singeMarks = [];
+        flames = [];
+      }, 2500);
     }
     function wakeFromIdle() {
       if (!window.isFireCursorActive) return;
@@ -931,9 +940,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const maxRad = Math.hypot(canvas.width, canvas.height);
       const lw = layoutWidth();
       const domToCanvasScale = lw > 0 ? canvas.width / lw : 1;
-      // The burn grows at its original slow pace, 80 DOM px per 3s,
-      // whether the pointer is on the picture or has left it.
-      const pixelsPerMs = (80 * domToCanvasScale) / 3000;
+      // The burn grows at its original slow pace, 60 DOM px per 3s,
+      // whether the pointer is on the picture or has left it. (60, not
+      // the old 80, because the cards are now smaller at 3 columns — at
+      // 60 it still takes about 22s to burn across one, the way it did
+      // on the old wider cards.)
+      const pixelsPerMs = (60 * domToCanvasScale) / 3000;
 
       burns.forEach(b => {
         b.radius = Math.min(maxRad, b.radius + dt * pixelsPerMs);
