@@ -857,8 +857,12 @@ document.addEventListener('DOMContentLoaded', () => {
       // The whole picture has to burn through before it can come back.
       // A burn that is still growing never resets early, however long
       // the pointer has been away — it keeps burning at its usual pace
-      // until every burn has reached the full diagonal.
-      if (burns.some(b => b.radius < maxRad)) return;
+      // until the picture reads as fully burned. That happens once every
+      // burn has grown past half the diagonal: from a typical hover the
+      // holes and ember edge already cover the whole picture by then,
+      // so waiting for the full diagonal would leave it sitting scorched
+      // for seconds after it already looks done.
+      if (burns.some(b => b.radius < maxRad * 0.5)) return;
       // Fully burned. While the pointer is still over it, hold the
       // reveal steady. The moment the pointer is away, snap straight
       // back to the clean picture — no linger, no delay.
