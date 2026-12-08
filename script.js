@@ -210,24 +210,93 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 4. Phone Carousel
+  // 4. Phone Carousel (Arm & Hammer ads: arrows, swipe, dots, keyboard)
   const phoneTrack = document.querySelector('.phone-carousel-track');
   const phonePrev = document.querySelector('.phone-arrow.prev');
   const phoneNext = document.querySelector('.phone-arrow.next');
+  const phoneViewport = document.getElementById('ahViewport');
+  const phoneEl = document.querySelector('.phone');
+  const phoneDots = Array.from(document.querySelectorAll('.phone-dot'));
+  const phoneCaption = document.getElementById('phoneCaption');
+  const phoneLikeBtn = document.querySelector('.story-like');
+  const phoneLikes = document.getElementById('phoneLikes');
+  const phoneShareBtn = document.querySelector('.story-share');
+  const copyToast = document.getElementById('copyToast');
   if (phoneTrack && phonePrev && phoneNext) {
     const phoneSlides = Array.from(phoneTrack.children);
+    const phoneCaptions = [
+      'Remember the bacon, not the grease.',
+      'Think of the campfire, not the smoke.',
+      'Reminisce the finger, not the prints.',
+      'It\u2019s about the fudge, not the smear.',
+      'Recall the kitty, not the litter.',
+      'Forget the mud, remember the run.'
+    ];
     let phoneIndex = 0;
     const updatePhoneCarousel = () => {
       phoneTrack.style.transform = `translateX(-${phoneIndex * 100}%)`;
+      phoneDots.forEach((d, i) => d.classList.toggle('active', i === phoneIndex));
+      if (phoneCaption) phoneCaption.textContent = phoneCaptions[phoneIndex] || '';
     };
-    phonePrev.addEventListener('click', () => {
-      phoneIndex = (phoneIndex - 1 + phoneSlides.length) % phoneSlides.length;
+    const goPhone = (i) => {
+      phoneIndex = (i + phoneSlides.length) % phoneSlides.length;
       updatePhoneCarousel();
-    });
-    phoneNext.addEventListener('click', () => {
-      phoneIndex = (phoneIndex + 1) % phoneSlides.length;
-      updatePhoneCarousel();
-    });
+    };
+    phonePrev.addEventListener('click', () => goPhone(phoneIndex - 1));
+    phoneNext.addEventListener('click', () => goPhone(phoneIndex + 1));
+    phoneDots.forEach((d) => d.addEventListener('click', () => goPhone(Number(d.dataset.i))));
+    // swipe: drag the image area left / right (a plain click still burns)
+    if (phoneViewport) {
+      let swipeStartX = null;
+      phoneViewport.addEventListener('pointerdown', (e) => {
+        swipeStartX = e.clientX;
+        phoneViewport.classList.add('dragging');
+      });
+      phoneViewport.addEventListener('pointermove', (e) => {
+        if (swipeStartX === null) return;
+        if (Math.abs(e.clientX - swipeStartX) > 8) phoneViewport.classList.add('dragging');
+      });
+      const endSwipe = (e) => {
+        if (swipeStartX === null) return;
+        const dx = e.clientX - swipeStartX;
+        swipeStartX = null;
+        phoneViewport.classList.remove('dragging');
+        if (Math.abs(dx) > 50) goPhone(phoneIndex + (dx < 0 ? 1 : -1));
+      };
+      phoneViewport.addEventListener('pointerup', endSwipe);
+      phoneViewport.addEventListener('pointercancel', () => {
+        swipeStartX = null;
+        phoneViewport.classList.remove('dragging');
+      });
+    }
+    // keyboard arrows when the phone has focus
+    if (phoneEl) {
+      phoneEl.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); goPhone(phoneIndex - 1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); goPhone(phoneIndex + 1); }
+      });
+    }
+    // like toggle
+    if (phoneLikeBtn && phoneLikes) {
+      let liked = false;
+      phoneLikeBtn.addEventListener('click', () => {
+        liked = !liked;
+        phoneLikeBtn.classList.toggle('liked', liked);
+        phoneLikeBtn.setAttribute('aria-pressed', String(liked));
+        phoneLikes.textContent = liked ? '1,205 likes' : '1,204 likes';
+      });
+    }
+    // share copies the page link
+    if (phoneShareBtn && copyToast) {
+      let toastTimer = null;
+      phoneShareBtn.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(window.location.href); } catch (err) { /* clipboard unavailable */ }
+        copyToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => copyToast.classList.remove('show'), 1600);
+      });
+    }
+    updatePhoneCarousel();
   }
 
   // 5. Filing Cabinet (Hover + Mobile Click support)

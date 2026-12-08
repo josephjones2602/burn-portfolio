@@ -840,49 +840,131 @@ footer.site-footer {
   right: 2%;
 }
 
-/* PHONE MOCKUP */
+/* PHONE MOCKUP — social feed on a phone, for the Arm & Hammer ads */
 .phone-section {
   margin-top: 5rem;
 }
 
-.phone {
-  width: 280px;
-  height: 560px;
+.phone-carousel-wrapper {
+  position: relative;
+  width: fit-content;
   margin: 0 auto;
-  border-radius: 40px;
+}
+
+.phone {
+  width: 360px;
+  height: 780px;
+  margin: 0 auto;
+  border-radius: 48px;
   background: linear-gradient(145deg, #111, #2a2a2a);
   box-shadow:
     0 30px 70px rgba(0, 0, 0, 0.7),
     inset 0 0 0 2px rgba(255, 255, 255, 0.05);
   position: relative;
-  padding: 18px;
+  padding: 14px;
+}
+
+.phone:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 4px;
 }
 
 .phone-notch {
   position: absolute;
-  top: 10px;
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
   width: 120px;
   height: 22px;
   background: #000;
   border-radius: 0 0 14px 14px;
-  z-index: 5;
+  z-index: 6;
 }
 
 .phone-screen {
   width: 100%;
   height: 100%;
   background: #000;
-  border-radius: 30px;
+  border-radius: 34px;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: #f5f5f5;
+  position: relative;
 }
 
-.phone-carousel-wrapper {
-  position: relative;
+.phone-status {
+  flex: 0 0 22px;
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
+  padding: 0 18px 0 22px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.phone-status-icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.post-header {
+  flex: 0 0 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+
+.story-avatar {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #f07d1a;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.02em;
+}
+
+.post-user {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  font-size: 0.82rem;
+  min-width: 0;
+}
+
+.post-user em {
+  font-style: normal;
+  font-size: 0.7rem;
+  color: rgba(245, 245, 245, 0.6);
+}
+
+.post-more {
+  margin-left: auto;
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+  color: rgba(245, 245, 245, 0.8);
+}
+
+.phone-carousel-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+  background: #000;
+}
+
+.phone-carousel-viewport.dragging {
+  cursor: grabbing;
 }
 
 .phone-carousel-track {
@@ -891,11 +973,115 @@ footer.site-footer {
   transition: transform 0.6s cubic-bezier(.4, .0, .2, 1);
 }
 
-.phone-carousel-track img {
+.phone-slide {
   flex: 0 0 100%;
+  height: 100%;
+  position: relative;
+}
+
+.phone-carousel-track img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.post-actions {
+  flex: 0 0 48px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px;
+  position: relative;
+}
+
+.post-icon-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #f5f5f5;
+  cursor: pointer;
+  display: flex;
+  line-height: 0;
+}
+
+.post-icon {
+  display: flex;
+  line-height: 0;
+  color: #f5f5f5;
+}
+
+.post-icon-btn.story-like.liked svg {
+  fill: #ff3040;
+  stroke: #ff3040;
+}
+
+.phone-dots {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+
+.phone-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background: rgba(245, 245, 245, 0.35);
+  cursor: pointer;
+}
+
+.phone-dot.active {
+  background: var(--ember);
+}
+
+.post-icon:last-child {
+  margin-left: auto;
+}
+
+.post-likes {
+  flex: 0 0 20px;
+  margin: 0;
+  padding: 0 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.post-caption {
+  margin: 0;
+  padding: 2px 12px 12px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.copy-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%) translateY(8px);
+  background: rgba(255, 255, 255, 0.92);
+  color: #111;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 7;
+  white-space: nowrap;
+}
+
+.copy-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .phone-arrow {
@@ -924,6 +1110,23 @@ footer.site-footer {
 
 .phone-arrow.next {
   right: -60px;
+}
+
+.phone-hint {
+  margin-top: 1.25rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.executions {
+  margin-top: 2.5rem;
+}
+
+.coming-soon {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.95rem;
 }
 
 .audio-player {
@@ -1274,8 +1477,29 @@ iframe {
   }
 
   .phone {
-    width: 260px;
-    height: 520px;
+    width: 320px;
+    height: 694px;
+    padding: 12px;
+  }
+
+  .phone-notch {
+    width: 100px;
+  }
+
+  .phone-status {
+    flex-basis: 20px;
+  }
+
+  .post-header {
+    flex-basis: 42px;
+  }
+
+  .post-actions {
+    flex-basis: 44px;
+  }
+
+  .post-likes {
+    flex-basis: 18px;
   }
 
   .phone-arrow.prev {
@@ -1315,8 +1539,35 @@ iframe {
   }
 
   .phone {
-    width: 240px;
-    height: 480px;
+    width: 280px;
+    height: 603px;
+    padding: 10px;
+  }
+
+  .phone-notch {
+    width: 90px;
+  }
+
+  .phone-status {
+    flex-basis: 18px;
+    font-size: 0.65rem;
+  }
+
+  .post-header {
+    flex-basis: 38px;
+  }
+
+  .post-actions {
+    flex-basis: 40px;
+    gap: 10px;
+  }
+
+  .post-likes {
+    flex-basis: 16px;
+  }
+
+  .post-caption {
+    font-size: 0.78rem;
   }
 
   .phone-arrow.prev {
