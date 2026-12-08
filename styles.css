@@ -1067,13 +1067,11 @@ iframe {
   font-size: 1.02rem;
 }
 
-/* v29 cleanup: only one campaign left, so a single centred column.
-   Restore repeat(3, 1fr) / max-width 1200px when new campaigns land. */
 .campaign-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 1.5rem;
-  max-width: 560px;
+  max-width: 1200px;
   margin: 0 auto;
 }
 
@@ -1133,7 +1131,7 @@ iframe {
 }
 
 @media (max-width: 900px) {
-  .campaign-grid { grid-template-columns: 1fr; }
+  .campaign-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 560px) {
