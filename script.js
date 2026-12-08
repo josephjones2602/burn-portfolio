@@ -938,14 +938,13 @@ document.addEventListener('DOMContentLoaded', () => {
       lastFrameTime = now;
 
       const maxRad = Math.hypot(canvas.width, canvas.height);
-      const lw = layoutWidth();
-      const domToCanvasScale = lw > 0 ? canvas.width / lw : 1;
-      // The burn grows at its original slow pace, 60 DOM px per 3s,
-      // whether the pointer is on the picture or has left it. (60, not
-      // the old 80, because the cards are now smaller at 3 columns — at
-      // 60 it still takes about 22s to burn across one, the way it did
-      // on the old wider cards.)
-      const pixelsPerMs = (60 * domToCanvasScale) / 3000;
+      // The burn takes the same time to cross any picture — about 22s
+      // from first spark to fully burned through — no matter how big or
+      // small the picture is. The growth rate scales with the picture's
+      // own diagonal, so a small card and a large portrait both burn
+      // across at the same pace, and the pace never changes while the
+      // pointer is on the picture or after it leaves.
+      const pixelsPerMs = maxRad / 22000;
 
       burns.forEach(b => {
         b.radius = Math.min(maxRad, b.radius + dt * pixelsPerMs);
