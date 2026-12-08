@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const hqSlides = Array.from(hqTrack.children);
     const hqCaptions = [
       'Make it quick.',
-      'Make it quick. Longer cut.'
+      'Make it quick.'
     ];
     let hqIndex = 0;
     const hqVideos = hqSlides.map((slide) => slide.querySelector('.phone-video'));
