@@ -150,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 0b. Highlight active nav link based on current URL filename
   const currentPage = window.location.pathname.split('/').pop() || 'index.html';
-  const campaignPages = ['mini-wheats.html', 'print-campaign.html', '360-campaign.html', 'hinge-video.html', 'hot-hands.html'];
+  const campaignPages = ['mini-wheats.html']; // v29 cleanup: other campaign pages deleted
   document.querySelectorAll('nav a').forEach(link => {
     const href = link.getAttribute('href') || '';
     const linkPage = href.split('#')[0].split('/').pop();
