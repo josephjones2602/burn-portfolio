@@ -939,12 +939,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const maxRad = Math.hypot(canvas.width, canvas.height);
       // The burn takes the same time to cross any picture — about 22s
-      // from first spark to fully burned through — no matter how big or
-      // small the picture is. The growth rate scales with the picture's
-      // own diagonal, so a small card and a large portrait both burn
-      // across at the same pace, and the pace never changes while the
-      // pointer is on the picture or after it leaves.
-      const pixelsPerMs = maxRad / 22000;
+      // from first spark to fully burned through from a typical hover —
+      // no matter how big or small the picture is. The growth rate
+      // scales with the picture's own diagonal, so a small card and a
+      // large portrait both burn across at the same pace, and the pace
+      // never changes while the pointer is on the picture or after it
+      // leaves. (55s to the full diagonal, because a picture reads as
+      // covered once the burn reaches about half the diagonal from the
+      // hover point.)
+      const pixelsPerMs = maxRad / 55000;
 
       burns.forEach(b => {
         b.radius = Math.min(maxRad, b.radius + dt * pixelsPerMs);
