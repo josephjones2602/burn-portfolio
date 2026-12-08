@@ -669,7 +669,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     let animationId = null;
     let lastFrameTime = null;
-    let leaveTimer = null;
     let isHovering = false;
     let burns = [];
     let fullBurnSince = null;
@@ -832,7 +831,6 @@ document.addEventListener('DOMContentLoaded', () => {
       fullBurnSince = null;
       awaySince = null;
       lastFrameTime = null;
-      if (leaveTimer !== null) { clearTimeout(leaveTimer); leaveTimer = null; }
       container.style.animationPlayState = '';
       if (animationId) {
         cancelAnimationFrame(animationId);
@@ -854,56 +852,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function checkReset() {
-      if (burns.length === 0) { fullBurnSince = null; awaySince = null; return; }
+      if (burns.length === 0) return;
       const maxRad = Math.hypot(canvas.width, canvas.height);
-      const anyActive = burns.some(b => b.radius < maxRad);
-      const now = performance.now();
-
-      // Did the pointer itself move since the last frame? A drifting wheat
-      // sliding away from under a STILL pointer must not start the away
-      // clock — the user has not left, the wheat has. Only the pointer's
-      // own movement away (or a very long stillness, as a fallback against
-      // a stuck ribcage) starts it. Tracked even while the burn is still
-      // growing, so the safety net below can fire.
-      const moved = lastPointer !== null &&
-        (prevPointerX === null || lastPointer.x !== prevPointerX || lastPointer.y !== prevPointerY);
-      if (lastPointer !== null) {
-        prevPointerX = lastPointer.x;
-        prevPointerY = lastPointer.y;
-      }
-      const over = pointerOver();
-      if (over) {
-        awaySince = null;
-      } else if (awaySince === null) {
-        const stillLong = lastPointerMoveTime !== null && (now - lastPointerMoveTime > 30000);
-        if (moved || stillLong) awaySince = now;
-      }
-
-      // Safety net: if the pointer has been away for a long time and the
-      // burn still has not reset (a stuck burn), force it back so the
-      // picture never stays scorched.
-      if (!over && awaySince !== null && now - awaySince >= 12000) {
-        doReset();
-        return;
-      }
-
-      if (anyActive) {
-        fullBurnSince = null;
-        return;
-      }
-      if (fullBurnSince === null) fullBurnSince = now;
-
-      if (over) {
-        // Still there: stay fully burned. It only comes back once the
-        // pointer has been away for about 0.67s (below), so the reveal is
-        // steady instead of flipping whole<->ribcage while hovering. It
-        // can be burned again by hovering it once it has come back.
-      } else if (awaySince !== null) {
-        // Gone: the reveal lingers until the pointer has been away for
-        // about 0.67s (a quarter of the old 2.7s) AND at least 0.25s has
-        // passed since the burn finished, whichever is later.
-        if (now - awaySince >= 8000 / 12 && now - fullBurnSince >= 3000 / 12) doReset();
-      }
+      // The whole picture has to burn through before it can come back.
+      // A burn that is still growing never resets early, however long
+      // the pointer has been away — it keeps burning at its usual pace
+      // until every burn has reached the full diagonal.
+      if (burns.some(b => b.radius < maxRad)) return;
+      // Fully burned. While the pointer is still over it, hold the
+      // reveal steady. The moment the pointer is away, snap straight
+      // back to the clean picture — no linger, no delay.
+      if (!pointerOver()) doReset();
     }
 
     // The floaters drift and rotate, so a bounding box is the WRONG size
@@ -938,16 +897,16 @@ document.addEventListener('DOMContentLoaded', () => {
       lastFrameTime = now;
 
       const maxRad = Math.hypot(canvas.width, canvas.height);
-      // The burn takes the same time to cross any picture — about 22s
+      // The burn takes the same time to cross any picture — about 18s
       // from first spark to fully burned through from a typical hover —
       // no matter how big or small the picture is. The growth rate
       // scales with the picture's own diagonal, so a small card and a
       // large portrait both burn across at the same pace, and the pace
       // never changes while the pointer is on the picture or after it
-      // leaves. (55s to the full diagonal, because a picture reads as
+      // leaves. (45s to the full diagonal, because a picture reads as
       // covered once the burn reaches about half the diagonal from the
       // hover point.)
-      const pixelsPerMs = maxRad / 55000;
+      const pixelsPerMs = maxRad / 45000;
 
       burns.forEach(b => {
         b.radius = Math.min(maxRad, b.radius + dt * pixelsPerMs);
@@ -1044,8 +1003,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     container.addEventListener('mouseenter', (e) => {
       isHovering = true;
-      // A re-enter cancels any pending forced reset from an earlier leave.
-      if (leaveTimer !== null) { clearTimeout(leaveTimer); leaveTimer = null; }
       // Hold the floater still while it burns: a drifting target makes the
       // hover unstable and the reveal hard to watch. It resumes on reset.
       // Only when a burn can actually start — with the fire off, the
@@ -1078,26 +1035,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     container.addEventListener('mouseleave', () => {
       // Do not reset here: a burn that has started keeps burning all the way
-      // through on its own at its usual slow pace, and the picture only
-      // comes back once it has been fully burned AND the pointer has been
-      // away for about 0.67s (checkReset measures that from the pointer's
-      // own position, since a drifting wheat can fire mouseleave while the
-      // user is still hovering). A separate timer below forces it back
-      // after 7s away even if the burn never finished, so the comeback
-      // stays about a quarter of the old time.
+      // through on its own at its usual pace, and the picture only comes
+      // back once it has fully burned through and the pointer is away
+      // (checkReset handles that the moment the burn finishes).
       isHovering = false;
       lastMouseX = null;
       lastMouseY = null;
-      // Backup that runs outside the animation loop: if the picture has
-      // not come back on its own 7s after the pointer left (a stalled
-      // loop left a faint spot behind), force it back — but only if the
-      // pointer is genuinely not over the picture now. Seven seconds is
-      // about a quarter of the old ~28s comeback.
-      if (leaveTimer !== null) clearTimeout(leaveTimer);
-      leaveTimer = setTimeout(() => {
-        leaveTimer = null;
-        if (burns.length > 0 && !container.matches(':hover')) doReset();
-      }, 7000);
     });
 
 
