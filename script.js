@@ -421,6 +421,29 @@ document.addEventListener('DOMContentLoaded', () => {
     updateHqCarousel();
   }
 
+  // 4c. Inline landscape video execution — Mini Wheats "Fill Wisely".
+  // Same poster + play-button pattern as the phone videos, but a single
+  // wide 16:9 frame, no carousel. Only runs on the Mini Wheats page.
+  (function () {
+    const mwFrame = document.getElementById('mwVideoFrame');
+    if (!mwFrame) return;
+    const mwVideo = mwFrame.querySelector('.phone-video');
+    const mwPlayBtn = mwFrame.querySelector('.video-play-btn');
+    if (!mwVideo || !mwPlayBtn) return;
+    mwPlayBtn.addEventListener('click', () => { mwVideo.play(); });
+    mwVideo.addEventListener('click', () => {
+      if (mwVideo.paused) mwVideo.play(); else mwVideo.pause();
+    });
+    mwVideo.addEventListener('play', () => {
+      mwFrame.classList.add('playing');
+      mwFrame.classList.remove('paused');
+    });
+    mwVideo.addEventListener('pause', () => {
+      mwFrame.classList.add('paused');
+      mwFrame.classList.remove('playing');
+    });
+  })();
+
   // 5. Filing Cabinet (Hover + Mobile Click support)
   const cabinet = document.getElementById('cabinet');
   const drawers = document.querySelectorAll('.drawer');

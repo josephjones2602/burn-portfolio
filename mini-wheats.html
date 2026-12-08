@@ -12,7 +12,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;600&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=34">
+  <link rel="stylesheet" href="styles.css?v=36">
 </head>
 
 <body>
@@ -33,6 +33,15 @@
       <h2 class="section-title">Frosted Mini Wheats</h2>
       <p class="campaign-title">Fill Wisely</p>
       <p class="campaign-intro">Mini-wheats are so filling, they fill absolutely anything; so fill wisely.</p>
+
+      <div class="video-exec">
+        <div class="video-exec-frame" id="mwVideoFrame">
+          <div class="video-poster-wrap"><img class="burnable" src="static/images/MiniWheats/fill-wisely-poster.jpg" alt="Frosted Mini Wheats video — a man silhouetted in a doorway as Mini Wheats rain down" loading="lazy" decoding="async" draggable="false"></div>
+          <video class="phone-video" src="static/videos/MiniWheats/fill-wisely.mp4" poster="static/images/MiniWheats/fill-wisely-poster.jpg" playsinline preload="metadata" loop></video>
+          <button class="video-play-btn" type="button" aria-label="Play the Fill Wisely video"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        </div>
+        <p class="video-exec-hint">Tap to play — the poster burns, too.</p>
+      </div>
 
       <div class="brand">
         <h3>Mini Wheats Ipsum Generator</h3>
@@ -98,7 +107,7 @@
 
   <canvas id="fireCursorCanvas" aria-hidden="true"></canvas>
 
-  <script src="script.js?v=35"></script>
+  <script src="script.js?v=36"></script>
 </body>
 
 </html>
